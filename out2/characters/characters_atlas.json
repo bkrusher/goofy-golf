@@ -1,0 +1,177 @@
+{
+  "frame_size": [
+    80,
+    80
+  ],
+  "anchor_feet": [
+    40,
+    56
+  ],
+  "px_per_world_unit": 20,
+  "characters": {
+    "mochi": {
+      "sheet": "mochi_sheet.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "swing": {
+          "row": 1,
+          "frames": 4,
+          "fps": 6,
+          "loop": false
+        },
+        "facepalm": {
+          "row": 2,
+          "frames": 4,
+          "fps": 5,
+          "loop": true
+        },
+        "flipoff": {
+          "row": 3,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "moon": {
+          "row": 4,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "krump": {
+          "row": 5,
+          "frames": 8,
+          "fps": 10,
+          "loop": true
+        }
+      }
+    },
+    "waffle": {
+      "sheet": "waffle_sheet.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "swing": {
+          "row": 1,
+          "frames": 4,
+          "fps": 6,
+          "loop": false
+        },
+        "facepalm": {
+          "row": 2,
+          "frames": 4,
+          "fps": 5,
+          "loop": true
+        },
+        "flipoff": {
+          "row": 3,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "moon": {
+          "row": 4,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "krump": {
+          "row": 5,
+          "frames": 8,
+          "fps": 10,
+          "loop": true
+        }
+      }
+    },
+    "pickle": {
+      "sheet": "pickle_sheet.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "swing": {
+          "row": 1,
+          "frames": 4,
+          "fps": 6,
+          "loop": false
+        },
+        "facepalm": {
+          "row": 2,
+          "frames": 4,
+          "fps": 5,
+          "loop": true
+        },
+        "flipoff": {
+          "row": 3,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "moon": {
+          "row": 4,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "krump": {
+          "row": 5,
+          "frames": 8,
+          "fps": 10,
+          "loop": true
+        }
+      }
+    },
+    "bao": {
+      "sheet": "bao_sheet.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "swing": {
+          "row": 1,
+          "frames": 4,
+          "fps": 6,
+          "loop": false
+        },
+        "facepalm": {
+          "row": 2,
+          "frames": 4,
+          "fps": 5,
+          "loop": true
+        },
+        "flipoff": {
+          "row": 3,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "moon": {
+          "row": 4,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "krump": {
+          "row": 5,
+          "frames": 8,
+          "fps": 10,
+          "loop": true
+        }
+      }
+    }
+  }
+}

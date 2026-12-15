@@ -1,0 +1,3161 @@
+{
+ "courses": [
+  {
+   "id": "w1h1",
+   "name": "Crab Alley",
+   "short": "CRABS",
+   "world": 0,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##...ss##",
+    "##...ss##",
+    "##...ss##",
+    "##.....##",
+    "##ss...##",
+    "##ss...##",
+    "##ss...##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "walker",
+     "skin": "crab",
+     "path": [
+      [
+       2.4,
+       7.5
+      ],
+      [
+       6.6,
+       7.5
+      ]
+     ],
+     "speed": 1.3
+    }
+   ],
+   "wind_zones": [],
+   "background": "w1h1_bg.png"
+  },
+  {
+   "id": "w1h2",
+   "name": "Tide Pool",
+   "short": "POOL",
+   "world": 0,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#..~~~..#",
+    "#..~~~..#",
+    "#..~~~..#",
+    "#..~~~..#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "geyser",
+     "x": 6.5,
+     "y": 4.5,
+     "period": 3.6,
+     "phase": 0,
+     "skin": "water"
+    },
+    {
+     "type": "geyser",
+     "x": 2.5,
+     "y": 10.0,
+     "period": 3.6,
+     "phase": 1.8,
+     "skin": "water"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w1h2_bg.png"
+  },
+  {
+   "id": "w1h3",
+   "name": "Sandbar Shuffle",
+   "short": "SANDBR",
+   "world": 0,
+   "par": 4,
+   "tee": [
+    2.5,
+    1.5
+   ],
+   "hole": [
+    2.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#....sss#",
+    "#....sss#",
+    "#~~~~~bb#",
+    "#~~~~~bb#",
+    "#....sss#",
+    "#....sss#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "walker",
+     "skin": "crab",
+     "path": [
+      [
+       1.5,
+       4.4
+      ],
+      [
+       5.0,
+       4.4
+      ]
+     ],
+     "speed": 1.2
+    },
+    {
+     "type": "bird",
+     "color": "blue",
+     "path": [
+      [
+       1,
+       10.4
+      ],
+      [
+       8,
+       10.4
+      ]
+     ],
+     "speed": 1.4,
+     "behavior": "bonk"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w1h3_bg.png"
+  },
+  {
+   "id": "w1h4",
+   "name": "Gull Gang",
+   "short": "GULLS",
+   "world": 0,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.8
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#ss.....#",
+    "#ss.....#",
+    "#....sss#",
+    "#....sss#",
+    "#.......#",
+    "#.ss....#",
+    "#.ss....#",
+    "#.......#",
+    "#~~...~~#",
+    "#~~...~~#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "bird",
+     "color": "blue",
+     "path": [
+      [
+       1,
+       4.5
+      ],
+      [
+       8,
+       4.5
+      ]
+     ],
+     "speed": 1.5,
+     "behavior": "bonk"
+    },
+    {
+     "type": "bird",
+     "color": "red",
+     "path": [
+      [
+       8,
+       8.5
+      ],
+      [
+       1,
+       8.5
+      ]
+     ],
+     "speed": 1.3,
+     "behavior": "bonk"
+    },
+    {
+     "type": "bird",
+     "color": "blue",
+     "path": [
+      [
+       2,
+       11.2
+      ],
+      [
+       7,
+       11.2
+      ]
+     ],
+     "speed": 1.0,
+     "behavior": "swoop"
+    }
+   ],
+   "wind_zones": [
+    {
+     "rect": [
+      1,
+      3,
+      8,
+      11
+     ],
+     "dir": [
+      -1,
+      0
+     ],
+     "strength": 0.7
+    }
+   ],
+   "background": "w1h4_bg.png"
+  },
+  {
+   "id": "w1h5",
+   "name": "Kraken's Kiss",
+   "short": "KRAKEN",
+   "world": 0,
+   "par": 5,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    13.0
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "###bb~###",
+    "###bb~###",
+    "###bb~###",
+    "#.......#",
+    "#.~..ss.#",
+    "#.~..ss.#",
+    "#.~...~.#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "geyser",
+     "x": 2.5,
+     "y": 10.5,
+     "period": 3.6,
+     "phase": 0,
+     "skin": "water"
+    },
+    {
+     "type": "geyser",
+     "x": 6.5,
+     "y": 10.5,
+     "period": 3.6,
+     "phase": 1.8,
+     "skin": "water"
+    },
+    {
+     "type": "walker",
+     "skin": "crab",
+     "path": [
+      [
+       2.6,
+       11.7
+      ],
+      [
+       6.4,
+       11.7
+      ]
+     ],
+     "speed": 1.0
+    }
+   ],
+   "wind_zones": [],
+   "background": "w1h5_bg.png"
+  },
+  {
+   "id": "w2h1",
+   "name": "Slippery Slope",
+   "short": "SLOPE",
+   "world": 1,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##iiiii##",
+    "##iiiii##",
+    "##iiiii##",
+    "##iiiii##",
+    "##iiiii##",
+    "##iiiii##",
+    "##iiiii##",
+    "##iiiii##",
+    "##iiiii##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [],
+   "wind_zones": [],
+   "background": "w2h1_bg.png"
+  },
+  {
+   "id": "w2h2",
+   "name": "Penguin Parade",
+   "short": "PARADE",
+   "world": 1,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#iiiiiii#",
+    "#iiiiiii#",
+    "#iiiiiii#",
+    "#iiiiiii#",
+    "#iiiiiii#",
+    "#iiiiiii#",
+    "#iiiiiii#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "walker",
+     "skin": "penguin",
+     "path": [
+      [
+       1.5,
+       5.5
+      ],
+      [
+       7.5,
+       5.5
+      ]
+     ],
+     "speed": 1.4
+    },
+    {
+     "type": "walker",
+     "skin": "penguin",
+     "path": [
+      [
+       7.5,
+       8.5
+      ],
+      [
+       1.5,
+       8.5
+      ]
+     ],
+     "speed": 1.2
+    }
+   ],
+   "wind_zones": [],
+   "background": "w2h2_bg.png"
+  },
+  {
+   "id": "w2h3",
+   "name": "Blizzard Bend",
+   "short": "BLIZZ",
+   "world": 1,
+   "par": 4,
+   "tee": [
+    2.5,
+    1.5
+   ],
+   "hole": [
+    5.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "####...##",
+    "####...##",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "#.......#",
+    "#.......#",
+    "#.iii...#",
+    "#.iii.###",
+    "#.iii.###",
+    "#.iii.###",
+    "#.....###",
+    "#.....###",
+    "##...####"
+   ],
+   "bumpers": [],
+   "obstacles": [],
+   "wind_zones": [
+    {
+     "rect": [
+      1,
+      6,
+      6,
+      9
+     ],
+     "dir": [
+      1,
+      0
+     ],
+     "strength": 1.0
+    },
+    {
+     "rect": [
+      3,
+      9,
+      8,
+      13
+     ],
+     "dir": [
+      -1,
+      0
+     ],
+     "strength": 0.9
+    }
+   ],
+   "background": "w2h3_bg.png"
+  },
+  {
+   "id": "w2h4",
+   "name": "Floe Hopper",
+   "short": "FLOES",
+   "world": 1,
+   "par": 4,
+   "tee": [
+    2.5,
+    1.5
+   ],
+   "hole": [
+    6.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#~~~~~i~#",
+    "#~~~iii~#",
+    "#~iii~~~#",
+    "#~i~~~~~#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "bird",
+     "color": "blue",
+     "path": [
+      [
+       1,
+       3.5
+      ],
+      [
+       8,
+       3.5
+      ]
+     ],
+     "speed": 1.4,
+     "behavior": "bonk"
+    },
+    {
+     "type": "bird",
+     "color": "red",
+     "path": [
+      [
+       8,
+       10
+      ],
+      [
+       1,
+       10
+      ]
+     ],
+     "speed": 1.1,
+     "behavior": "bonk"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w2h4_bg.png"
+  },
+  {
+   "id": "w2h5",
+   "name": "Yeti's Yard",
+   "short": "YETI",
+   "world": 1,
+   "par": 5,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    13.0
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "###...###",
+    "###...###",
+    "###...###",
+    "#iiiiiii#",
+    "#iiiiiii#",
+    "#iiiiiii#",
+    "#iiiiiii#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "gate",
+     "x": 4.5,
+     "y": 7.0,
+     "orient": "h",
+     "ax": "x",
+     "travel": 1.0,
+     "period": 3.4,
+     "phase": 0.0
+    },
+    {
+     "type": "pinwheel",
+     "x": 4.5,
+     "y": 10.2,
+     "speed_deg_s": 60
+    },
+    {
+     "type": "walker",
+     "skin": "penguin",
+     "path": [
+      [
+       1.5,
+       12.2
+      ],
+      [
+       7.5,
+       12.2
+      ]
+     ],
+     "speed": 1.0
+    }
+   ],
+   "wind_zones": [],
+   "background": "w2h5_bg.png"
+  },
+  {
+   "id": "w3h1",
+   "name": "Graveyard Shift",
+   "short": "GRAVES",
+   "world": 2,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##rr...##",
+    "##rr...##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "mole",
+     "x": 3.5,
+     "y": 5.5,
+     "period": 4.0,
+     "phase": 0
+    },
+    {
+     "type": "mole",
+     "x": 5.5,
+     "y": 8.5,
+     "period": 4.0,
+     "phase": 2.0
+    },
+    {
+     "type": "mole",
+     "x": 3.5,
+     "y": 10.5,
+     "period": 4.0,
+     "phase": 1.0
+    }
+   ],
+   "wind_zones": [],
+   "background": "w3h1_bg.png"
+  },
+  {
+   "id": "w3h2",
+   "name": "Bat Cave",
+   "short": "BATS",
+   "world": 2,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#rr.....#",
+    "#rr.....#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "bird",
+     "color": "bat",
+     "path": [
+      [
+       1,
+       5
+      ],
+      [
+       8,
+       5
+      ]
+     ],
+     "speed": 1.6,
+     "behavior": "bonk"
+    },
+    {
+     "type": "bird",
+     "color": "bat",
+     "path": [
+      [
+       8,
+       9
+      ],
+      [
+       1,
+       9
+      ]
+     ],
+     "speed": 1.4,
+     "behavior": "bonk"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w3h2_bg.png"
+  },
+  {
+   "id": "w3h3",
+   "name": "Haunted Hallway",
+   "short": "HALL",
+   "world": 2,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "pinwheel",
+     "x": 4.5,
+     "y": 7.5,
+     "speed_deg_s": 55
+    },
+    {
+     "type": "portal",
+     "a": [
+      2.7,
+      4.0
+     ],
+     "b": [
+      6.3,
+      11.0
+     ]
+    }
+   ],
+   "wind_zones": [],
+   "background": "w3h3_bg.png"
+  },
+  {
+   "id": "w3h4",
+   "name": "Pumpkin Patch",
+   "short": "PATCH",
+   "world": 2,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [
+    {
+     "x": 2.5,
+     "y": 5,
+     "radius": 0.72,
+     "bounce": 1.15
+    },
+    {
+     "x": 6.5,
+     "y": 5,
+     "radius": 0.72,
+     "bounce": 1.15
+    },
+    {
+     "x": 4.5,
+     "y": 7.5,
+     "radius": 0.72,
+     "bounce": 1.15
+    },
+    {
+     "x": 2.5,
+     "y": 10,
+     "radius": 0.72,
+     "bounce": 1.15
+    },
+    {
+     "x": 6.5,
+     "y": 10,
+     "radius": 0.72,
+     "bounce": 1.15
+    }
+   ],
+   "obstacles": [
+    {
+     "type": "bird",
+     "color": "bat",
+     "path": [
+      [
+       1,
+       3.4
+      ],
+      [
+       8,
+       3.4
+      ]
+     ],
+     "speed": 1.4,
+     "behavior": "bonk"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w3h4_bg.png"
+  },
+  {
+   "id": "w3h5",
+   "name": "Ghost Train",
+   "short": "TRAIN",
+   "world": 2,
+   "par": 5,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#~~.....#",
+    "#~~.....#",
+    "#.......#",
+    "#<<<<<<<#",
+    "#<<<<<<<#",
+    "#.......#",
+    "#.......#",
+    "#>>>>>>>#",
+    "#>>>>>>>#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "portal",
+     "a": [
+      1.5,
+      6.5
+     ],
+     "b": [
+      7.5,
+      11.0
+     ]
+    },
+    {
+     "type": "bird",
+     "color": "bat",
+     "path": [
+      [
+       1,
+       11.5
+      ],
+      [
+       8,
+       11.5
+      ]
+     ],
+     "speed": 1.3,
+     "behavior": "bonk"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w3h5_bg.png"
+  },
+  {
+   "id": "w4h1",
+   "name": "Gumdrop Gulch",
+   "short": "GUMDRP",
+   "world": 3,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#m......#",
+    "#m......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#mm....m#",
+    "#mm....m#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [
+    {
+     "x": 3,
+     "y": 5,
+     "radius": 0.72,
+     "bounce": 1.15
+    },
+    {
+     "x": 6,
+     "y": 5,
+     "radius": 0.72,
+     "bounce": 1.15
+    },
+    {
+     "x": 4.5,
+     "y": 7.5,
+     "radius": 0.72,
+     "bounce": 1.15
+    },
+    {
+     "x": 3,
+     "y": 10,
+     "radius": 0.72,
+     "bounce": 1.15
+    },
+    {
+     "x": 6,
+     "y": 10,
+     "radius": 0.72,
+     "bounce": 1.15
+    }
+   ],
+   "obstacles": [],
+   "wind_zones": [],
+   "background": "w4h1_bg.png"
+  },
+  {
+   "id": "w4h2",
+   "name": "Licorice Lanes",
+   "short": "LANES",
+   "world": 3,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##<<<<<##",
+    "##<<<<<##",
+    "##.....##",
+    "##.....##",
+    "##>>>>>##",
+    "##>>>>>##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [],
+   "wind_zones": [],
+   "background": "w4h2_bg.png"
+  },
+  {
+   "id": "w4h3",
+   "name": "Chocolate River",
+   "short": "CHOCO",
+   "world": 3,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#mm...mm#",
+    "#mm...mm#",
+    "#.......#",
+    "#~bb~~bb#",
+    "#~bb~~bb#",
+    "#~bb~~bb#",
+    "#~bb~~bb#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "gate",
+     "x": 4.5,
+     "y": 3.6,
+     "orient": "h",
+     "ax": "x",
+     "travel": 2.2,
+     "period": 4.0,
+     "phase": 0.0
+    }
+   ],
+   "wind_zones": [],
+   "background": "w4h3_bg.png"
+  },
+  {
+   "id": "w4h4",
+   "name": "Peppermint Twist",
+   "short": "MINT",
+   "world": 3,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#......m#",
+    "#......m#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#mm.....#",
+    "#mm.....#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [
+    {
+     "x": 4.5,
+     "y": 7.5,
+     "radius": 0.72,
+     "bounce": 1.15
+    }
+   ],
+   "obstacles": [
+    {
+     "type": "pinwheel",
+     "x": 2.8,
+     "y": 6.0,
+     "speed_deg_s": 50
+    },
+    {
+     "type": "pinwheel",
+     "x": 6.2,
+     "y": 9.0,
+     "speed_deg_s": -50
+    }
+   ],
+   "wind_zones": [],
+   "background": "w4h4_bg.png"
+  },
+  {
+   "id": "w4h5",
+   "name": "Sprinkle Showdown",
+   "short": "SPRNKL",
+   "world": 3,
+   "par": 5,
+   "tee": [
+    5.5,
+    1.5
+   ],
+   "hole": [
+    2.8,
+    12.8
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "##...####",
+    "##...####",
+    "#.....###",
+    "#.....###",
+    "#.....###",
+    "#.....###",
+    "#.<<<<..#",
+    "#.......#",
+    "#.......#",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "####...##"
+   ],
+   "bumpers": [
+    {
+     "x": 5.5,
+     "y": 10.5,
+     "radius": 0.72,
+     "bounce": 1.15
+    },
+    {
+     "x": 2.5,
+     "y": 10.0,
+     "radius": 0.72,
+     "bounce": 1.15
+    }
+   ],
+   "obstacles": [
+    {
+     "type": "gate",
+     "x": 5.0,
+     "y": 5.0,
+     "orient": "h",
+     "ax": "x",
+     "travel": 1.4,
+     "period": 3.6,
+     "phase": 0.0
+    },
+    {
+     "type": "gate",
+     "x": 3.0,
+     "y": 6.4,
+     "orient": "h",
+     "ax": "x",
+     "travel": 1.2,
+     "period": 3.0,
+     "phase": 1.5
+    }
+   ],
+   "wind_zones": [],
+   "background": "w4h5_bg.png"
+  },
+  {
+   "id": "w5h1",
+   "name": "Cinder Start",
+   "short": "CINDER",
+   "world": 4,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##...ll##",
+    "##...ll##",
+    "##...ll##",
+    "##ll...##",
+    "##ll...##",
+    "##ll...##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [],
+   "wind_zones": [],
+   "background": "w5h1_bg.png"
+  },
+  {
+   "id": "w5h2",
+   "name": "Lava Lamp",
+   "short": "LAMP",
+   "world": 4,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#..lll..#",
+    "#..lll..#",
+    "#..lll..#",
+    "#..lll..#",
+    "#..lll..#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "geyser",
+     "x": 1.5,
+     "y": 7.0,
+     "period": 3.6,
+     "phase": 0,
+     "skin": "lava"
+    },
+    {
+     "type": "geyser",
+     "x": 7.5,
+     "y": 7.0,
+     "period": 3.6,
+     "phase": 1.8,
+     "skin": "lava"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w5h2_bg.png"
+  },
+  {
+   "id": "w5h3",
+   "name": "Hammer Time",
+   "short": "HAMMER",
+   "world": 4,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "hammer",
+     "x": 2.15,
+     "y": 6.0,
+     "a0": 0,
+     "amp": 75,
+     "period": 2.4,
+     "phase": 0
+    },
+    {
+     "type": "hammer",
+     "x": 6.85,
+     "y": 9.0,
+     "a0": 180,
+     "amp": 75,
+     "period": 2.4,
+     "phase": 1.2
+    }
+   ],
+   "wind_zones": [],
+   "background": "w5h3_bg.png"
+  },
+  {
+   "id": "w5h4",
+   "name": "Ember Express",
+   "short": "EMBER",
+   "world": 4,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#...^...#",
+    "#..l^l..#",
+    "#..l^l..#",
+    "#..l^l..#",
+    "#..l^l..#",
+    "#..l^l..#",
+    "#..l^l..#",
+    "#..l^l..#",
+    "#..l^l..#",
+    "#...^...#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [],
+   "wind_zones": [],
+   "background": "w5h4_bg.png"
+  },
+  {
+   "id": "w5h5",
+   "name": "Volcano Top",
+   "short": "VOLCAN",
+   "world": 4,
+   "par": 5,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    13.0
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "###...###",
+    "###...###",
+    "###...###",
+    "#.......#",
+    "#.l...l.#",
+    "#.l...l.#",
+    "#.l...l.#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "pad",
+     "x": 4.5,
+     "y": 6.6,
+     "dir": [
+      0.0,
+      1.0
+     ],
+     "power": 9.5
+    },
+    {
+     "type": "pinwheel",
+     "x": 4.5,
+     "y": 10.4,
+     "speed_deg_s": 70
+    },
+    {
+     "type": "geyser",
+     "x": 1.8,
+     "y": 11.6,
+     "period": 3.6,
+     "phase": 0,
+     "skin": "lava"
+    },
+    {
+     "type": "geyser",
+     "x": 7.2,
+     "y": 11.6,
+     "period": 3.6,
+     "phase": 1.8,
+     "skin": "lava"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w5h5_bg.png"
+  },
+  {
+   "id": "w6h1",
+   "name": "Cog Corner",
+   "short": "COG",
+   "world": 5,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#>>>>>>>#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "gate",
+     "x": 4.5,
+     "y": 9.5,
+     "orient": "h",
+     "ax": "x",
+     "travel": 1.8,
+     "period": 4.0,
+     "phase": 0.0
+    }
+   ],
+   "wind_zones": [],
+   "background": "w6h1_bg.png"
+  },
+  {
+   "id": "w6h2",
+   "name": "Press Brigade",
+   "short": "PRESS",
+   "world": 5,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "hammer",
+     "x": 2.15,
+     "y": 5.0,
+     "a0": 0,
+     "amp": 80,
+     "period": 2.0,
+     "phase": 0
+    },
+    {
+     "type": "hammer",
+     "x": 6.85,
+     "y": 8.0,
+     "a0": 180,
+     "amp": 80,
+     "period": 2.0,
+     "phase": 1.0
+    },
+    {
+     "type": "hammer",
+     "x": 2.15,
+     "y": 11.0,
+     "a0": 0,
+     "amp": 80,
+     "period": 2.0,
+     "phase": 0.5
+    }
+   ],
+   "wind_zones": [],
+   "background": "w6h2_bg.png"
+  },
+  {
+   "id": "w6h3",
+   "name": "Assembly Line",
+   "short": "LINE",
+   "world": 5,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##<<<<<##",
+    "##<<<<<##",
+    "##.....##",
+    "##.....##",
+    "##^^^^^##",
+    "##^^^^^##",
+    "##^^^^^##",
+    "##^^^^^##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "gate",
+     "x": 4.5,
+     "y": 7.6,
+     "orient": "h",
+     "ax": "x",
+     "travel": 1.5,
+     "period": 3.2,
+     "phase": 0.0
+    }
+   ],
+   "wind_zones": [],
+   "background": "w6h3_bg.png"
+  },
+  {
+   "id": "w6h4",
+   "name": "Gear Grinder",
+   "short": "GRIND",
+   "world": 5,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.8
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#vv.....#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "pinwheel",
+     "x": 2.8,
+     "y": 5.0,
+     "speed_deg_s": 55
+    },
+    {
+     "type": "pinwheel",
+     "x": 6.2,
+     "y": 8.2,
+     "speed_deg_s": -55
+    },
+    {
+     "type": "pinwheel",
+     "x": 2.8,
+     "y": 11.0,
+     "speed_deg_s": 55
+    }
+   ],
+   "wind_zones": [],
+   "background": "w6h4_bg.png"
+  },
+  {
+   "id": "w6h5",
+   "name": "Master Switch",
+   "short": "SWITCH",
+   "world": 5,
+   "par": 5,
+   "tee": [
+    2.5,
+    1.5
+   ],
+   "hole": [
+    6.0,
+    12.8
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "####...##",
+    "####...##",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "#.......#",
+    "#.......#",
+    "#..>>>..#",
+    "#.......#",
+    "#.......#",
+    "#.....###",
+    "#.....###",
+    "#.....###",
+    "#.....###",
+    "##...####"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "portal",
+     "a": [
+      2.5,
+      3.8
+     ],
+     "b": [
+      6.0,
+      9.6
+     ]
+    },
+    {
+     "type": "gate",
+     "x": 4.5,
+     "y": 7.0,
+     "orient": "h",
+     "ax": "x",
+     "travel": 1.6,
+     "period": 3.4,
+     "phase": 0.0
+    },
+    {
+     "type": "pad",
+     "x": 5.2,
+     "y": 10.5,
+     "dir": [
+      0.0,
+      1.0
+     ],
+     "power": 7.5
+    }
+   ],
+   "wind_zones": [],
+   "background": "w6h5_bg.png"
+  },
+  {
+   "id": "w7h1",
+   "name": "Launch Pad",
+   "short": "LAUNCH",
+   "world": 6,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "pad",
+     "x": 4.5,
+     "y": 4.0,
+     "dir": [
+      0.0,
+      1.0
+     ],
+     "power": 11.0
+    },
+    {
+     "type": "vortex",
+     "x": 2.9,
+     "y": 9.0,
+     "radius": 1.8
+    }
+   ],
+   "wind_zones": [],
+   "background": "w7h1_bg.png"
+  },
+  {
+   "id": "w7h2",
+   "name": "Moon Walk",
+   "short": "MOON",
+   "world": 6,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#..ss...#",
+    "#..ss...#",
+    "#.......#",
+    "#....ss.#",
+    "#....ss.#",
+    "#.ss....#",
+    "#.ss....#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "vortex",
+     "x": 4.5,
+     "y": 7.5,
+     "radius": 1.8
+    }
+   ],
+   "wind_zones": [],
+   "background": "w7h2_bg.png"
+  },
+  {
+   "id": "w7h3",
+   "name": "Wormhole Warp",
+   "short": "WARP",
+   "world": 6,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    13.0
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "###...###",
+    "###...###",
+    "###...###",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "portal",
+     "a": [
+      2.5,
+      3.0
+     ],
+     "b": [
+      6.5,
+      10.5
+     ]
+    },
+    {
+     "type": "vortex",
+     "x": 4.5,
+     "y": 7.0,
+     "radius": 1.8
+    }
+   ],
+   "wind_zones": [],
+   "background": "w7h3_bg.png"
+  },
+  {
+   "id": "w7h4",
+   "name": "Alien Abduction",
+   "short": "ALIEN",
+   "world": 6,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "bird",
+     "color": "ufo",
+     "path": [
+      [
+       1,
+       5
+      ],
+      [
+       8,
+       5
+      ]
+     ],
+     "speed": 1.2,
+     "behavior": "swoop"
+    },
+    {
+     "type": "bird",
+     "color": "ufo",
+     "path": [
+      [
+       8,
+       9
+      ],
+      [
+       1,
+       9
+      ]
+     ],
+     "speed": 1.0,
+     "behavior": "swoop"
+    },
+    {
+     "type": "pad",
+     "x": 4.5,
+     "y": 10.5,
+     "dir": [
+      0.0,
+      1.0
+     ],
+     "power": 8.0
+    }
+   ],
+   "wind_zones": [],
+   "background": "w7h4_bg.png"
+  },
+  {
+   "id": "w7h5",
+   "name": "Black Hole Sun",
+   "short": "HOLE",
+   "world": 6,
+   "par": 5,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    6.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "vortex",
+     "x": 4.5,
+     "y": 7.5,
+     "radius": 1.8
+    },
+    {
+     "type": "vortex",
+     "x": 2.2,
+     "y": 11.0,
+     "radius": 1.6
+    },
+    {
+     "type": "portal",
+     "a": [
+      1.5,
+      3.5
+     ],
+     "b": [
+      7.5,
+      10.0
+     ]
+    },
+    {
+     "type": "bird",
+     "color": "ufo",
+     "path": [
+      [
+       1,
+       5.2
+      ],
+      [
+       8,
+       5.2
+      ]
+     ],
+     "speed": 1.1,
+     "behavior": "swoop"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w7h5_bg.png"
+  },
+  {
+   "id": "w8h1",
+   "name": "Cactus Corner",
+   "short": "CACTUS",
+   "world": 7,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##...ss##",
+    "##...ss##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##ss...##",
+    "##ss...##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "spinner",
+     "x": 4.5,
+     "y": 7.0,
+     "speed_deg_s": 60
+    }
+   ],
+   "wind_zones": [],
+   "background": "w8h1_bg.png"
+  },
+  {
+   "id": "w8h2",
+   "name": "Oasis Dash",
+   "short": "OASIS",
+   "world": 7,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#..~~~..#",
+    "#..~~~..#",
+    "#..~~~..#",
+    "#..~~~..#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "mole",
+     "x": 1.8,
+     "y": 6.5,
+     "period": 4.0,
+     "phase": 0
+    },
+    {
+     "type": "mole",
+     "x": 7.2,
+     "y": 6.5,
+     "period": 4.0,
+     "phase": 2.0
+    }
+   ],
+   "wind_zones": [],
+   "background": "w8h2_bg.png"
+  },
+  {
+   "id": "w8h3",
+   "name": "Tumbleweed Trail",
+   "short": "WEEDS",
+   "world": 7,
+   "par": 4,
+   "tee": [
+    2.5,
+    1.5
+   ],
+   "hole": [
+    5.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "####...##",
+    "####...##",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.....###",
+    "#.....###",
+    "#.....###",
+    "#.....###",
+    "#.....###",
+    "##...####"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "spinner",
+     "x": 3.0,
+     "y": 5.5,
+     "speed_deg_s": 80
+    },
+    {
+     "type": "spinner",
+     "x": 5.5,
+     "y": 10.5,
+     "speed_deg_s": -80
+    }
+   ],
+   "wind_zones": [
+    {
+     "rect": [
+      1,
+      3,
+      6,
+      8
+     ],
+     "dir": [
+      1,
+      0
+     ],
+     "strength": 1.0
+    },
+    {
+     "rect": [
+      3,
+      9,
+      8,
+      13
+     ],
+     "dir": [
+      -1,
+      0
+     ],
+     "strength": 0.9
+    }
+   ],
+   "background": "w8h3_bg.png"
+  },
+  {
+   "id": "w8h4",
+   "name": "Quicksand Canyon",
+   "short": "QUICK",
+   "world": 7,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##mm.mm##",
+    "##mm.mm##",
+    "##mm.mm##",
+    "##.....##",
+    "##mm.mm##",
+    "##mm.mm##",
+    "##mm.mm##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "bird",
+     "color": "red",
+     "path": [
+      [
+       1,
+       11.5
+      ],
+      [
+       8,
+       11.5
+      ]
+     ],
+     "speed": 1.4,
+     "behavior": "bonk"
+    },
+    {
+     "type": "bird",
+     "color": "red",
+     "path": [
+      [
+       8,
+       2.8
+      ],
+      [
+       1,
+       2.8
+      ]
+     ],
+     "speed": 1.2,
+     "behavior": "bonk"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w8h4_bg.png"
+  },
+  {
+   "id": "w8h5",
+   "name": "Pharaoh's Folly",
+   "short": "PHARAO",
+   "world": 7,
+   "par": 5,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    13.0
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "###...###",
+    "###...###",
+    "###...###",
+    "#.......#",
+    "#.ss.ss.#",
+    "#.ss.ss.#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "mole",
+     "x": 3.5,
+     "y": 7.0,
+     "period": 4.0,
+     "phase": 0
+    },
+    {
+     "type": "mole",
+     "x": 5.5,
+     "y": 7.0,
+     "period": 4.0,
+     "phase": 2.0
+    },
+    {
+     "type": "hammer",
+     "x": 1.15,
+     "y": 11.0,
+     "a0": 0,
+     "amp": 70,
+     "period": 2.6,
+     "phase": 0
+    },
+    {
+     "type": "spinner",
+     "x": 6.0,
+     "y": 10.2,
+     "speed_deg_s": 70
+    }
+   ],
+   "wind_zones": [],
+   "background": "w8h5_bg.png"
+  },
+  {
+   "id": "w9h1",
+   "name": "Vine Swing",
+   "short": "VINES",
+   "world": 8,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##mm.mm##",
+    "##mm.mm##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "bird",
+     "color": "bat",
+     "path": [
+      [
+       2,
+       5
+      ],
+      [
+       7,
+       5
+      ]
+     ],
+     "speed": 1.4,
+     "behavior": "bonk"
+    },
+    {
+     "type": "bird",
+     "color": "bat",
+     "path": [
+      [
+       7,
+       9
+      ],
+      [
+       2,
+       9
+      ]
+     ],
+     "speed": 1.2,
+     "behavior": "bonk"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w9h1_bg.png"
+  },
+  {
+   "id": "w9h2",
+   "name": "Mud Slide",
+   "short": "SLIDE",
+   "world": 8,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#....mmm#",
+    "#....mmm#",
+    "#....mmm#",
+    "#..mmm..#",
+    "#..mmm..#",
+    "#..mmm..#",
+    "#mmm....#",
+    "#mmm....#",
+    "#mmm....#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "bird",
+     "color": "red",
+     "path": [
+      [
+       1,
+       7
+      ],
+      [
+       8,
+       7
+      ]
+     ],
+     "speed": 1.1,
+     "behavior": "swoop"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w9h2_bg.png"
+  },
+  {
+   "id": "w9h3",
+   "name": "Croc Crossing",
+   "short": "CROC",
+   "world": 8,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#~bb~bb~#",
+    "#~bb~bb~#",
+    "#~bb~bb~#",
+    "#~bb~bb~#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "walker",
+     "skin": "crab",
+     "path": [
+      [
+       2.5,
+       5.3
+      ],
+      [
+       2.5,
+       8.7
+      ]
+     ],
+     "speed": 0.9
+    }
+   ],
+   "wind_zones": [],
+   "background": "w9h3_bg.png"
+  },
+  {
+   "id": "w9h4",
+   "name": "Monkey Business",
+   "short": "MONKEY",
+   "world": 8,
+   "par": 4,
+   "tee": [
+    5.5,
+    1.5
+   ],
+   "hole": [
+    2.8,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "##...####",
+    "##...####",
+    "#.....###",
+    "#.....###",
+    "#.....###",
+    "#.....###",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "####...##"
+   ],
+   "bumpers": [
+    {
+     "x": 5.0,
+     "y": 4.0,
+     "radius": 0.72,
+     "bounce": 1.15
+    },
+    {
+     "x": 4.0,
+     "y": 7.5,
+     "radius": 0.72,
+     "bounce": 1.15
+    }
+   ],
+   "obstacles": [
+    {
+     "type": "mole",
+     "x": 6.5,
+     "y": 6.0,
+     "period": 4.0,
+     "phase": 0
+    },
+    {
+     "type": "mole",
+     "x": 2.5,
+     "y": 10.0,
+     "period": 4.0,
+     "phase": 2.0
+    },
+    {
+     "type": "bird",
+     "color": "bat",
+     "path": [
+      [
+       1,
+       10.8
+      ],
+      [
+       6,
+       10.8
+      ]
+     ],
+     "speed": 1.2,
+     "behavior": "bonk"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w9h4_bg.png"
+  },
+  {
+   "id": "w9h5",
+   "name": "Temple of Doom",
+   "short": "TEMPLE",
+   "world": 8,
+   "par": 5,
+   "tee": [
+    2.5,
+    1.5
+   ],
+   "hole": [
+    6.0,
+    12.8
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "####...##",
+    "####...##",
+    "###.....#",
+    "###.....#",
+    "###.....#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.....###",
+    "#.....###",
+    "#.....###",
+    "#.....###",
+    "##...####"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "hammer",
+     "x": 1.15,
+     "y": 3.5,
+     "a0": 0,
+     "amp": 70,
+     "period": 2.4,
+     "phase": 0
+    },
+    {
+     "type": "pinwheel",
+     "x": 5.0,
+     "y": 7.2,
+     "speed_deg_s": 50
+    },
+    {
+     "type": "geyser",
+     "x": 2.2,
+     "y": 7.8,
+     "period": 3.6,
+     "phase": 0,
+     "skin": "water"
+    },
+    {
+     "type": "mole",
+     "x": 5.2,
+     "y": 11.5,
+     "period": 4.0,
+     "phase": 1.0
+    }
+   ],
+   "wind_zones": [],
+   "background": "w9h5_bg.png"
+  },
+  {
+   "id": "w10h1",
+   "name": "Cumulus Cruise",
+   "short": "CRUISE",
+   "world": 9,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "bird",
+     "color": "blue",
+     "path": [
+      [
+       2,
+       7
+      ],
+      [
+       7,
+       7
+      ]
+     ],
+     "speed": 1.0,
+     "behavior": "bonk"
+    }
+   ],
+   "wind_zones": [
+    {
+     "rect": [
+      2,
+      4,
+      7,
+      10
+     ],
+     "dir": [
+      1,
+      0
+     ],
+     "strength": 0.8
+    }
+   ],
+   "background": "w10h1_bg.png"
+  },
+  {
+   "id": "w10h2",
+   "name": "Gust Garden",
+   "short": "GUSTS",
+   "world": 9,
+   "par": 3,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "fan",
+     "x": 1.5,
+     "y": 5.5,
+     "facing": "right",
+     "blows": [
+      1,
+      0
+     ]
+    },
+    {
+     "type": "fan",
+     "x": 7.5,
+     "y": 9.0,
+     "facing": "left",
+     "blows": [
+      -1,
+      0
+     ]
+    }
+   ],
+   "wind_zones": [
+    {
+     "rect": [
+      2.0,
+      3.8,
+      7.0,
+      7.2
+     ],
+     "dir": [
+      1,
+      0
+     ],
+     "strength": 0.9
+    },
+    {
+     "rect": [
+      2.0,
+      7.3,
+      7.0,
+      10.7
+     ],
+     "dir": [
+      -1,
+      0
+     ],
+     "strength": 0.9
+    }
+   ],
+   "background": "w10h2_bg.png"
+  },
+  {
+   "id": "w10h3",
+   "name": "Jet Stream",
+   "short": "JET",
+   "world": 9,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#^^...vv#",
+    "#^^...vv#",
+    "#^^...vv#",
+    "#^^...vv#",
+    "#^^...vv#",
+    "#^^...vv#",
+    "#^^...vv#",
+    "#^^...vv#",
+    "#^^...vv#",
+    "#^^...vv#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [],
+   "wind_zones": [],
+   "background": "w10h3_bg.png"
+  },
+  {
+   "id": "w10h4",
+   "name": "Thunder Roll",
+   "short": "THUNDR",
+   "world": 9,
+   "par": 4,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    12.5
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "vortex",
+     "x": 2.5,
+     "y": 6.5,
+     "radius": 1.7
+    },
+    {
+     "type": "vortex",
+     "x": 6.5,
+     "y": 9.5,
+     "radius": 1.7
+    },
+    {
+     "type": "pinwheel",
+     "x": 4.5,
+     "y": 8.0,
+     "speed_deg_s": 45
+    },
+    {
+     "type": "bird",
+     "color": "red",
+     "path": [
+      [
+       1,
+       11.5
+      ],
+      [
+       8,
+       11.5
+      ]
+     ],
+     "speed": 1.3,
+     "behavior": "bonk"
+    }
+   ],
+   "wind_zones": [],
+   "background": "w10h4_bg.png"
+  },
+  {
+   "id": "w10h5",
+   "name": "Pearly Gates",
+   "short": "PEARLY",
+   "world": 9,
+   "par": 5,
+   "tee": [
+    4.5,
+    1.5
+   ],
+   "hole": [
+    4.5,
+    13.0
+   ],
+   "hole_radius": 0.31,
+   "ascii_rows_top_to_bottom": [
+    "###...###",
+    "##.....##",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "###...###",
+    "###...###",
+    "###...###",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "##.....##",
+    "###...###"
+   ],
+   "bumpers": [],
+   "obstacles": [
+    {
+     "type": "gate",
+     "x": 4.5,
+     "y": 6.6,
+     "orient": "h",
+     "ax": "x",
+     "travel": 1.0,
+     "period": 3.0,
+     "phase": 0
+    },
+    {
+     "type": "gate",
+     "x": 4.5,
+     "y": 8.2,
+     "orient": "h",
+     "ax": "x",
+     "travel": 1.0,
+     "period": 3.0,
+     "phase": 1.5
+    },
+    {
+     "type": "portal",
+     "a": [
+      1.5,
+      3.0
+     ],
+     "b": [
+      7.5,
+      10.5
+     ]
+    },
+    {
+     "type": "pad",
+     "x": 2.5,
+     "y": 11.0,
+     "dir": [
+      0.928,
+      0.371
+     ],
+     "power": 8.0
+    }
+   ],
+   "wind_zones": [],
+   "background": "w10h5_bg.png"
+  }
+ ],
+ "worlds": [
+  {
+   "id": "shore",
+   "name": "SUNNY SHORES",
+   "col": "#ffd27a",
+   "blurb": "CRABS AND GULLS"
+  },
+  {
+   "id": "frost",
+   "name": "FROSTY FJORD",
+   "col": "#a8d8ff",
+   "blurb": "ICE AND PENGUINS"
+  },
+  {
+   "id": "spook",
+   "name": "SPOOKY HOLLOW",
+   "col": "#b79bff",
+   "blurb": "BATS AND PORTALS"
+  },
+  {
+   "id": "sugar",
+   "name": "SUGAR RUSH",
+   "col": "#ff9ccc",
+   "blurb": "CANDY CHAOS"
+  },
+  {
+   "id": "magma",
+   "name": "MAGMA MAYHEM",
+   "col": "#ff8a5c",
+   "blurb": "LAVA AND HAMMERS"
+  },
+  {
+   "id": "clock",
+   "name": "CLOCKWORK CAMP",
+   "col": "#b8c4d8",
+   "blurb": "BELTS AND GEARS"
+  },
+  {
+   "id": "space",
+   "name": "STAR SCRAPS",
+   "col": "#6a7cff",
+   "blurb": "PORTALS AND UFOS"
+  },
+  {
+   "id": "dune",
+   "name": "DUNE DERBY",
+   "col": "#f2c27a",
+   "blurb": "SAND AND GOPHERS"
+  },
+  {
+   "id": "jungle",
+   "name": "JUNGLE JIGGLE",
+   "col": "#7ed86e",
+   "blurb": "MUD AND MONKEYS"
+  },
+  {
+   "id": "cloud",
+   "name": "CLOUD NINE",
+   "col": "#ffc2ea",
+   "blurb": "WINDY MADNESS"
+  }
+ ]
+}

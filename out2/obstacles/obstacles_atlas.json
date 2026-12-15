@@ -1,0 +1,57 @@
+{
+  "frame_size": [
+    80,
+    80
+  ],
+  "anchor": [
+    40,
+    56
+  ],
+  "px_per_world_unit": 20,
+  "sprites": {
+    "spinner_16f": {
+      "file": "spinner_16f.png",
+      "frames": 16,
+      "cols": 8,
+      "note": "frame i = rotation of i*22.5 degrees (counter-clockwise seen from above). Arm radius 1.55 world units. Hit zone: capsule along the arm."
+    },
+    "bird_blue_4dir_4f": {
+      "file": "bird_blue_4dir_4f.png",
+      "frames": 16,
+      "cols": 4,
+      "note": "rows = facing down(toward camera), right, up(away), left; columns = 4 flap frames. Bird flies 1.35 world units above its ground point; draw bird_shadow on the ground."
+    },
+    "bird_red_4dir_4f": {
+      "file": "bird_red_4dir_4f.png",
+      "frames": 16,
+      "cols": 4,
+      "note": "rows = facing down(toward camera), right, up(away), left; columns = 4 flap frames. Bird flies 1.35 world units above its ground point; draw bird_shadow on the ground."
+    },
+    "fan_4dir_4f": {
+      "file": "fan_4dir_4f.png",
+      "frames": 16,
+      "cols": 4,
+      "note": "rows = blowing toward camera(down), right, away(up), left; columns = 4 blade frames (30 deg steps, loop fast)."
+    },
+    "ball_24": {
+      "file": "ball_24.png",
+      "frame_size": [
+        24,
+        24
+      ],
+      "anchor_center": [
+        12,
+        12
+      ],
+      "note": "ball centre = sprite centre"
+    },
+    "shadows": {
+      "files": [
+        "shadow_s.png",
+        "shadow_m.png",
+        "shadow_l.png"
+      ],
+      "note": "ellipse blob shadows, 35% navy; draw under ball/bird/characters"
+    }
+  }
+}

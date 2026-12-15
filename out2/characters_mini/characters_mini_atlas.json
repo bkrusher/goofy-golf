@@ -1,0 +1,58 @@
+{
+  "frame_size": [
+    56,
+    56
+  ],
+  "anchor_feet": [
+    28,
+    40
+  ],
+  "px_per_world_unit": 13.0,
+  "note": "small on-course version of the characters; same animation rows as the big sheets",
+  "characters": {
+    "mochi": {
+      "sheet": "mochi_mini_sheet.png",
+      "rows": [
+        "idle",
+        "swing",
+        "facepalm",
+        "flipoff",
+        "moon",
+        "krump"
+      ]
+    },
+    "waffle": {
+      "sheet": "waffle_mini_sheet.png",
+      "rows": [
+        "idle",
+        "swing",
+        "facepalm",
+        "flipoff",
+        "moon",
+        "krump"
+      ]
+    },
+    "pickle": {
+      "sheet": "pickle_mini_sheet.png",
+      "rows": [
+        "idle",
+        "swing",
+        "facepalm",
+        "flipoff",
+        "moon",
+        "krump"
+      ]
+    },
+    "bao": {
+      "sheet": "bao_mini_sheet.png",
+      "rows": [
+        "idle",
+        "swing",
+        "facepalm",
+        "flipoff",
+        "moon",
+        "krump"
+      ]
+    }
+  }
+}
