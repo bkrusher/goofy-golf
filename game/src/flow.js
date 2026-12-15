@@ -1,10 +1,10 @@
 'use strict';
 // ---------- characters & sprite helpers ----------
 const CHARS = {
-  mochi: { name: 'MOCHI', col: '#ff7aa8', quip: 'SOFT + SALTY' },
-  waffle: { name: 'WAFFLE', col: '#ffd24a', quip: 'EXTRA SYRUP' },
-  pickle: { name: 'PICKLE', col: '#6cd06a', quip: 'SOUR LOSER' },
-  bao: { name: 'BAO', col: '#6aa8ff', quip: 'STEAMED UP' },
+  mochi: { name: 'MOCHI', col: '#fc8ea9', quip: 'SOFT + SALTY' },
+  waffle: { name: 'WAFFLE', col: '#fdc341', quip: 'EXTRA SYRUP' },
+  pickle: { name: 'PICKLE', col: '#8cd354', quip: 'SOUR LOSER' },
+  bao: { name: 'BAO', col: '#6ab0f8', quip: 'STEAMED UP' },
 };
 const CHAR_IDS = ['mochi', 'waffle', 'pickle', 'bao'];
 const ANIM_ROW = { idle: 0, swing: 1, facepalm: 2, flipoff: 3, moon: 4, krump: 5 };
@@ -39,7 +39,7 @@ function buildWorlds() {
     for (let j = 0; j < Math.max(a.length, b.length, c5.length); j++) for (const L of [a, b, c5]) if (L[j] !== undefined) ord.push(L[j]);
     out.push({ ...w, holes: ord });
   });
-  out.push({ id: 'mix', name: 'SURPRISE MIX', col: '#ffe278', blurb: '5 RANDOM HOLES', holes: [], mix: true });
+  out.push({ id: 'mix', name: 'SURPRISE MIX', col: '#fdc341', blurb: '5 RANDOM HOLES', holes: [], mix: true });
   return out;
 }
 const WORLDS = buildWorlds();
@@ -202,7 +202,7 @@ function evt(name, d) {
     case 'splash': splashFx(d.x, d.y); Snd.splash(); popAt('SPLASH!\n+1 STROKE', 'bad', d.x, d.y, 0.9); emoteRequest('facepalm', 3); G.shake = 2; break;
     case 'ob': Snd.bad(); popAt('OUT OF\nBOUNDS! +1', 'bad', d.x, d.y, 0.9); emoteRequest('facepalm', 3); break;
     case 'spinner': Snd.ouch(); burst(d.x, d.y, 0.4, 7, 'star', 3.6); popAt('OUCH!', 'bad', d.x, d.y, 1.0); emoteRequest('flipoff', 4); G.shake = 3.2; G.hold = 0.07; break;
-    case 'bumper': Snd.boing(); fx({ x: d.x, y: d.y, z: 0, kind: 'ring', r0: 0.7, r1: 1.8, col: '#ff9ec4', life: 0.45, lw: 2 }); burst(d.x, d.y, 0.9, 4, 'star', 2.4); if (!recentPop) popAt('BOING!', 'good', d.x, d.y, 1.8); G.shake = 1.6; break;
+    case 'bumper': Snd.boing(); fx({ x: d.x, y: d.y, z: 0, kind: 'ring', r0: 0.7, r1: 1.8, col: '#fc8ea9', life: 0.45, lw: 2 }); burst(d.x, d.y, 0.9, 4, 'star', 2.4); if (!recentPop) popAt('BOING!', 'good', d.x, d.y, 1.8); G.shake = 1.6; break;
     case 'bonk': Snd.bonk(); Snd.chirp(); burst(d.x, d.y, 1.0, 6, 'star', 3); popAt('BONK!', 'bad', d.x, d.y, 1.4); emoteRequest('flipoff', 4); G.shake = 2.8; G.hold = 0.07; break;
     case 'snatch': Snd.snatch(); popAt('SNATCHED!', 'bad', d.x, d.y, 1.6); emoteRequest('facepalm', 3); break;
     case 'drop': Snd.chirp(); puff(d.x, d.y); break;
@@ -243,7 +243,7 @@ function mullyOffer() { const p = cur(); return !!(p && !p.done && p.pre && G.ac
 function mullyRedo() {
   const p = cur(), pr = p.pre, b = p.ball; if (!pr || G.state !== 'mully') return;
   G.mullUsed[p.id] = true; b.x = pr.x; b.y = pr.y; b.z = 0; b.vx = b.vy = b.vz = 0; b.state = 'rest'; b.grace = []; b.lastX = pr.x; b.lastY = pr.y;
-  p.strokes = pr.strokes; p.pre = null; G.emote = null; Snd.pop(); toast('MULLIGAN!  SHOT UNDONE', '#ffd0a0');
+  p.strokes = pr.strokes; p.pre = null; G.emote = null; Snd.pop(); toast('MULLIGAN!  SHOT UNDONE', '#e49a51');
   placeGolfer(p, false); setState('walk');
 }
 function mullyKeep() { if (G.state !== 'mully') return; Snd.click(); nextTurn(); }
@@ -266,16 +266,16 @@ function nextTurn() {
 
 // terms
 function holeTerm(strokes, par, pick_) {
-  if (pick_) return { term: 'PICK UP!', sub: 'TOO MANY SWINGS!', kind: 'pick', anim: 'facepalm', d: strokes - par };
+  if (pick_) return { term: 'PICK UP!', sub: 'TOO MANY SWINGS!', kind: 'pick', anim: 'flipoff', d: strokes - par };
   const d = strokes - par;
   if (strokes === 1) return { term: 'HOLE IN ONE!', sub: 'UNREAL!! WHAT A LEGEND', kind: 'ace', anim: 'moon', d };
   if (d <= -3) return { term: 'ALBATROSS!', sub: 'ONE IN A MILLION', kind: 'ace', anim: 'moon', d };
-  if (d === -2) return { term: 'EAGLE!', sub: 'SOARING HIGH!', kind: 'eagle', anim: 'krump', d };
+  if (d === -2) return { term: 'EAGLE!', sub: 'SOARING HIGH!', kind: 'eagle', anim: 'moon', d };
   if (d === -1) return { term: 'BIRDIE!', sub: 'TWEET TWEET!', kind: 'birdie', anim: 'krump', d };
-  if (d === 0) return { term: 'PAR', sub: 'NICE AND STEADY', kind: 'par', anim: 'idle', d };
+  if (d === 0) return { term: 'PAR', sub: 'NICE AND STEADY', kind: 'par', anim: 'krump', d };
   if (d === 1) return { term: 'BOGEY', sub: 'OOF. ONE OVER.', kind: 'bogey', anim: 'facepalm', d };
   if (d === 2) return { term: 'DOUBLE\nBOGEY', sub: 'THAT REALLY HURT', kind: 'dbl', anim: 'flipoff', d };
-  return { term: 'TRIPLE\nBOGEY', sub: 'WHY, GOLF? WHY?', kind: 'dbl', anim: 'facepalm', d };
+  return { term: 'TRIPLE\nBOGEY', sub: 'WHY, GOLF? WHY?', kind: 'dbl', anim: 'flipoff', d };
 }
 function finishHolePlayer(p, how) {
   const par = G.hole.spec.par, b = p.ball;
@@ -423,7 +423,7 @@ window.onPtrUp = (x, y, hitR) => {
   if (G.pan) { G.pan = null; return; }
   if (G.state === 'aim' && G.drag) {
     G.drag.x = x; G.drag.y = y; const cancelled = overCancel(), a = aimInfo(); G.drag = null; G.aimPred = null;
-    if (cancelled) { Snd.pop(); toast('SHOT CANCELLED', '#ffb4a0'); return; }
+    if (cancelled) { Snd.pop(); toast('SHOT CANCELLED', '#fc8ea9'); return; }
     if (a && a.power >= 0.07) { const p = cur(); startDial(p, a.power, a.dir); }
   }
 };

@@ -1,0 +1,29 @@
+{
+ "bumper": {
+  "file": "02_obstacles/bumper_2f.png",
+  "frame": [
+   32,
+   28
+  ],
+  "frames": 2,
+  "anchor_ground": [
+   16,
+   16
+  ],
+  "note": "frame 0 idle, frame 1 hit flash (~0.18 s). Ring radius matches 0.72 world units."
+ },
+ "boost_pad": {
+  "file": "02_obstacles/boost_pad_4dir_2f.png",
+  "frame": [
+   28,
+   20
+  ],
+  "cols": 2,
+  "rows": 4,
+  "anchor_ground": [
+   14,
+   11
+  ],
+  "note": "rows = arrow down, right, up, left; cols = 2 glow frames at 4 fps."
+ }
+}

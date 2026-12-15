@@ -67,7 +67,7 @@ const VCOL = () => MAT.vcol || (MAT.vcol = new T3.MeshLambertMaterial({ vertexCo
 const VCOLF = () => MAT.vcolf || (MAT.vcolf = new T3.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 const VGLOW = () => MAT.vglow || (MAT.vglow = new T3.MeshBasicMaterial({ vertexColors: true }));
 // cartoon outline: back faces pushed out along the normal, drawn in navy
-function outlineMat(w = 0.03, col = '#2b2d42') {
+function outlineMat(w = 0.03, col = '#0a0b2a') {
   const k = w + col;
   if (MAT['ol' + k]) return MAT['ol' + k];
   return MAT['ol' + k] = new T3.ShaderMaterial({

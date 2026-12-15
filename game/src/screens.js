@@ -3,17 +3,17 @@
 const icoSpeaker = on => (cx, cy) => {
   ctx.fillStyle = NAVY; ctx.fillRect(cx - 5, cy - 2, 3, 4); ctx.fillRect(cx - 2, cy - 3, 1, 6); ctx.fillRect(cx - 1, cy - 4, 1, 8);
   if (on) { ctx.fillRect(cx + 1, cy - 2, 1, 4); ctx.fillRect(cx + 3, cy - 4, 1, 8); }
-  else { ctx.fillStyle = '#e8506c'; for (let i = 0; i < 5; i++) { ctx.fillRect(cx + 1 + i, cy - 2 + i, 1, 1); ctx.fillRect(cx + 5 - i, cy - 2 + i, 1, 1); } }
+  else { ctx.fillStyle = '#e5344b'; for (let i = 0; i < 5; i++) { ctx.fillRect(cx + 1 + i, cy - 2 + i, 1, 1); ctx.fillRect(cx + 5 - i, cy - 2 + i, 1, 1); } }
 };
 const icoNote = on => (cx, cy) => {
   ctx.fillStyle = NAVY; ctx.fillRect(cx - 3, cy + 1, 3, 3); ctx.fillRect(cx - 1, cy - 4, 1, 6); ctx.fillRect(cx, cy - 4, 3, 1); ctx.fillRect(cx + 2, cy - 3, 1, 2);
-  if (!on) { ctx.fillStyle = '#e8506c'; for (let i = 0; i < 9; i++) ctx.fillRect(cx - 4 + i, cy - 4 + i, 1, 1); }
+  if (!on) { ctx.fillStyle = '#e5344b'; for (let i = 0; i < 9; i++) ctx.fillRect(cx - 4 + i, cy - 4 + i, 1, 1); }
 };
 const icoPause = (cx, cy) => { ctx.fillStyle = NAVY; ctx.fillRect(cx - 3, cy - 3, 2, 7); ctx.fillRect(cx + 1, cy - 3, 2, 7); };
 
 function soundButtons(x, y) {
-  button('mus', x, y, 14, 14, '', () => Snd.setMus(!Snd.S.mus), { fill: Snd.S.mus ? MINT : '#d8d0c0', icon: icoNote(Snd.S.mus) });
-  button('sfx', x + 17, y, 14, 14, '', () => Snd.setSfx(!Snd.S.sfx), { fill: Snd.S.sfx ? MINT : '#d8d0c0', icon: icoSpeaker(Snd.S.sfx) });
+  button('mus', x, y, 14, 14, '', () => Snd.setMus(!Snd.S.mus), { fill: Snd.S.mus ? MINT : '#f0d9b5', icon: icoNote(Snd.S.mus) });
+  button('sfx', x + 17, y, 14, 14, '', () => Snd.setSfx(!Snd.S.sfx), { fill: Snd.S.sfx ? MINT : '#f0d9b5', icon: icoSpeaker(Snd.S.sfx) });
 }
 
 // ---------- shared backgrounds ----------
@@ -23,7 +23,7 @@ function menuBackdrop(dt) {
   ctx.globalAlpha = 0.9; ctx.drawImage(bg, Math.max(0, Math.floor((bg.width - sw) / 2)), Math.max(0, Math.floor((bg.height - sh) / 2)), Math.min(sw, bg.width), Math.min(sh, bg.height), 0, 24, Math.min(sw, bg.width), Math.min(sh, bg.height)); ctx.globalAlpha = 1;
   ctx.fillStyle = 'rgba(255,244,224,.28)'; ctx.fillRect(0, 0, W, H);
 }
-function rainbow(t, i) { return `hsl(${Math.floor((t * 220 + i * 40) % 360)},90%,62%)`; }
+function rainbow(t, i) { return cycleCol(t, i); }   // the logo's pink/yellow/green/blue cycle
 
 // ---------- title / mode ----------
 function drawTitle(dt) {
@@ -34,25 +34,25 @@ function drawTitle(dt) {
     let x = 90 - (s.length * 6 * sc - sc) / 2;
     for (let i = 0; i < s.length; i++) {
       const yy = y + Math.round(Math.sin(t * 3 + i * 0.9) * 3);
-      drawText(s[i], x + i * 6 * sc, yy, { sc, col: cols[i % cols.length], ol: NAVY, sh: 'rgba(43,45,66,.5)' });
+      drawText(s[i], x + i * 6 * sc, yy, { sc, col: cols[i % cols.length], ol: NAVY, sh: 'rgba(10,11,42,.5)' });
     }
   };
-  logo('GOOFY', 28, 5, [PINK, YEL, MINT, '#6aa8ff', '#ffa65c']);
-  logo('GOLF', 74, 7, [YEL, PINK, MINT, '#6aa8ff']);
+  logo('GOOFY', 28, 5, [PINK, YEL, MINT, '#6ab0f8', '#e49a51']);
+  logo('GOLF', 74, 7, [YEL, PINK, MINT, '#6ab0f8']);
   // bouncing ball
   const bx = 90 + Math.sin(t * 1.4) * 70, by = 126 - Math.abs(Math.sin(t * 3)) * 22;
-  ctx.fillStyle = 'rgba(43,45,66,.3)'; ctx.fillRect(Math.round(bx) - 4, 150, 9, 2);
+  ctx.fillStyle = 'rgba(10,11,42,.3)'; ctx.fillRect(Math.round(bx) - 4, 150, 9, 2);
   ctx.drawImage(IMG.ball, Math.round(bx) - 12, Math.round(by) - 12);
   // cast
   const anims = ['krump', 'moon', 'flipoff', 'facepalm'];
   CHAR_IDS.forEach((c, i) => {
     const an = anims[(Math.floor(t / 2.2) + i) % 4], x = 28 + i * 41, y = 214 + (i % 2) * 6;
-    ctx.fillStyle = 'rgba(43,45,66,.3)'; ctx.fillRect(x - 10, y, 20, 3);
+    ctx.fillStyle = 'rgba(10,11,42,.3)'; ctx.fillRect(x - 10, y, 20, 3);
     miniDraw(c, an, animFrame(an, t + i * .37), x, y, i % 2 === 1);
   });
   if (G.state === 'title') {
     const a = 0.8 + 0.2 * Math.sin(t * 5);
-    drawText('TAP TO START', 90, 252, { al: 'c', sc: 2, col: '#fff', ol: NAVY, sh: 'rgba(43,45,66,.5)', a });
+    drawText('TAP TO START', 90, 252, { al: 'c', sc: 2, col: CREAM, ol: NAVY, sh: 'rgba(10,11,42,.5)', a });
     drawText('1-2 PLAYERS  *  ' + DATA.courses.length + ' HOLES', 90, 278, { al: 'c', col: NAVY });
   } else {
     button('p1', 30, 244, 120, 20, '1 PLAYER', () => { G.mode = 1; G.sel = [null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: YEL });
@@ -62,26 +62,26 @@ function drawTitle(dt) {
 }
 
 // ---------- character select ----------
-const TAGS = ['SOFT + SALTY', 'EXTRA SYRUP', 'SOUR LOSER', 'STEAMED UP'];
+const TAGS = ['SOFT · SALTY', 'EXTRA SYRUP', 'SOUR LOSER', 'STEAMED UP'];
 function drawSelect(dt) {
   menuBackdrop(dt);
   const step = G.selStep, who = G.mode === 2 ? `PLAYER ${step + 1}` : 'YOU';
   panel(8, 8, 164, 26, CREAM);
   drawText(G.mode === 2 ? `P${step + 1}: PICK A GOLFER` : 'PICK YOUR GOLFER', 90, 12, { al: 'c', col: NAVY, sc: 1 });
-  drawText(G.mode === 2 ? (step === 0 ? 'PLAYER 1 GOES FIRST' : 'PASS THE PHONE!') : 'TAP ONE TO START', 90, 23, { al: 'c', col: '#8a6bb0' });
+  drawText(G.mode === 2 ? (step === 0 ? 'PLAYER 1 GOES FIRST' : 'PASS THE PHONE!') : 'TAP ONE TO START', 90, 23, { al: 'c', col: '#8f87c8' });
   CHAR_IDS.forEach((c, i) => {
     const cx = 8 + (i % 2) * 86, cy = 44 + Math.floor(i / 2) * 118, w = 78, h = 110;
     const taken = G.sel[0] === c && step === 1;
     const bob = taken ? 0 : Math.round(Math.sin(G.t * 3 + i) * 1.5);
     button('c' + c, cx, cy + (taken ? 0 : bob), w, h, '', () => { if (taken) return; G.sel[step] = c; if (G.mode === 2 && step === 0) { G.selStep = 1; } else { G.wscroll = 0; setState('world'); } },
-      { fill: taken ? '#cfc8bc' : CHARS[c].col, dark: 'rgba(43,45,66,.12)' });
+      { fill: taken ? '#f0d9b5' : CHARS[c].col, dark: 'rgba(10,11,42,.12)' });
     const an = taken ? 'idle' : 'krump';
     ctx.save(); if (taken) ctx.globalAlpha = 0.55;
     bigDraw(c, an, animFrame(an, G.t + i * .3), cx + w / 2, cy + 74 + (taken ? 0 : bob), 1, false); ctx.restore();
-    drawText(CHARS[c].name, cx + w / 2, cy + 6 + (taken ? 0 : bob), { al: 'c', sc: 1, col: NAVY, ol: '#fff4e0' });
+    drawText(CHARS[c].name, cx + w / 2, cy + 6 + (taken ? 0 : bob), { al: 'c', sc: 1, col: NAVY, ol: '#fff6e0' });
     drawText(taken ? 'P1 PICKED' : TAGS[i], cx + w / 2, cy + h - 11 + (taken ? 0 : bob), { al: 'c', col: NAVY });
   });
-  button('back', 8, 286, 50, 16, 'BACK', () => { setState('mode'); }, { fill: '#e8e0d0' });
+  button('back', 8, 286, 50, 16, 'BACK', () => { setState('mode'); }, { fill: '#fff6e0' });
   soundButtons(140, 286);
 }
 
@@ -90,16 +90,16 @@ function drawWorld(dt) {
   menuBackdrop(dt);
   panel(8, 6, 164, 24, CREAM);
   drawText('PICK A WORLD', 90, 10, { al: 'c', col: NAVY, sc: 1 });
-  drawText(G.mode === 2 ? '2 PLAYERS  -  GIFT CARDS ON' : 'FIRST ONE TO THE FLAG', 90, 20, { al: 'c', col: '#8a6bb0' });
+  drawText(G.mode === 2 ? '2 PLAYERS  -  GIFT CARDS ON' : 'FIRST ONE TO THE FLAG', 90, 20, { al: 'c', col: '#8f87c8' });
   const cw = 80, ch = 36, top = 36;
   WORLDS.forEach((w, i) => {
     const cx = 8 + (i % 2) * 86, cy = top + Math.floor(i / 2) * (ch + 3);
     const n = w.mix ? 5 : w.holes.length, best = G.bests[w.id];
-    button('w' + i, cx, cy, cw, ch, '', () => { G.world = w; startRound(); }, { fill: w.col, dark: 'rgba(43,45,66,.12)' });
+    button('w' + i, cx, cy, cw, ch, '', () => { G.world = w; startRound(); }, { fill: w.col, dark: 'rgba(10,11,42,.12)' });
     // thumbnail of the first hole
     const th = w.mix ? 0 : w.holes[0];
     ctx.fillStyle = NAVY; ctx.fillRect(cx + 3, cy + 3, 20, ch - 6);
-    if (w.mix) { ctx.fillStyle = '#fff4e0'; ctx.fillRect(cx + 4, cy + 4, 18, ch - 8); drawText('?', cx + 13, cy + 11, { al: 'c', sc: 3, col: PINK, ol: NAVY }); }
+    if (w.mix) { ctx.fillStyle = '#fff6e0'; ctx.fillRect(cx + 4, cy + 4, 18, ch - 8); drawText('?', cx + 13, cy + 11, { al: 'c', sc: 3, col: PINK, ol: NAVY }); }
     else {
       const im = IMG['bg' + th], k = Math.min(18 / im.width, (ch - 8) / im.height), tw = Math.max(1, Math.round(im.width * k)), tH = Math.max(1, Math.round(im.height * k));
       ctx.fillStyle = '#9fd0ff'; ctx.fillRect(cx + 4, cy + 4, 18, ch - 8);
@@ -110,7 +110,7 @@ function drawWorld(dt) {
     drawText(n + ' HOLES', cx + 26, cy + 21, { col: '#6a4a98' });
     if (best != null) drawText('BEST ' + best, cx + 26, cy + 28, { col: '#2f7a50' });
   });
-  button('back', 8, 296, 50, 16, 'BACK', () => { G.selStep = 0; setState('select'); }, { fill: '#e8e0d0' });
+  button('back', 8, 296, 50, 16, 'BACK', () => { G.selStep = 0; setState('select'); }, { fill: '#fff6e0' });
   soundButtons(140, 296);
 }
 
@@ -156,7 +156,7 @@ function drawAim(h, p) {
   const pt = (x, y, z) => proj(x, y, z + gH(h, x, y));
   if (activeGifts(p).includes('fog')) {      // FOG gift: no arc, no ring, no yardage -- just the power
     const [fx_, fy_] = pt(b.x, b.y, 0);
-    drawText('FOG!  ' + Math.round(info.power * 100) + '%', fx_, fy_ - 14, { al: 'c', col: '#fff', ol: NAVY });
+    drawText('FOG!  ' + Math.round(info.power * 100) + '%', fx_, fy_ - 14, { al: 'c', col: CREAM, ol: NAVY });
     return;
   }
   if (C.air) {
@@ -171,17 +171,17 @@ function drawAim(h, p) {
     const [ex, ey] = pt(pr.land[0], pr.land[1], 0), k = 1 + 0.12 * Math.sin(G.t * 9);
     ctx.strokeStyle = NAVY; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(ex, ey + 1, 6 * k, 3 * k, 0, 0, 6.2832); ctx.stroke();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(ex, ey, 6 * k, 3 * k, 0, 0, 6.2832); ctx.stroke();
-    drawText(Math.round(info.power * 100) + '%  ' + Math.round(pr.carry * YPU) + 'YD', ex, ey - 15, { al: 'c', col: '#fff', ol: NAVY });
+    drawText(Math.round(info.power * 100) + '%  ' + Math.round(pr.carry * YPU) + 'YD', ex, ey - 15, { al: 'c', col: CREAM, ol: NAVY });
   } else {
     // putts have no landing spot: a short fading line shows the direction only
     const Lmax = Math.max(0.8, pr.dist * 0.6); let n = 0, lx = b.x, ly = b.y;
     for (const q of pr.path) {
       const d = Math.hypot(q[0] - b.x, q[1] - b.y); if (d > Lmax) break; lx = q[0]; ly = q[1];
       if (n++ % 2) continue;
-      const [x, y] = pt(q[0], q[1], 0.1); ctx.globalAlpha = 1 - 0.9 * (d / Lmax); ctx.fillStyle = '#ffe278'; ctx.fillRect(Math.round(x), Math.round(y), 2, 2); ctx.globalAlpha = 1;
+      const [x, y] = pt(q[0], q[1], 0.1); ctx.globalAlpha = 1 - 0.9 * (d / Lmax); ctx.fillStyle = '#fdc341'; ctx.fillRect(Math.round(x), Math.round(y), 2, 2); ctx.globalAlpha = 1;
     }
     const [ex, ey] = pt(lx, ly, 0);
-    drawText(Math.round(info.power * 100) + '%  ~' + Math.round(pr.dist * YPU) + 'YD', ex, ey - 12, { al: 'c', col: '#fff', ol: NAVY });
+    drawText(Math.round(info.power * 100) + '%  ~' + Math.round(pr.dist * YPU) + 'YD', ex, ey - 12, { al: 'c', col: CREAM, ol: NAVY });
   }
 }
 // ---------- animated ground overlays: belts, ice glints, lava glow, boost pads ----------
@@ -225,8 +225,8 @@ function drawGround(h, in3d) {
   if (!in3d) for (const p of h.pads) {
     const [px, py] = proj(p.x, p.y, gH(h, p.x, p.y));
     ctx.fillStyle = NAVY; ctx.beginPath(); ctx.ellipse(px, py, 11, 6.2, 0, 0, 6.2832); ctx.fill();
-    ctx.fillStyle = '#ffe278'; ctx.beginPath(); ctx.ellipse(px, py, 9.5, 5, 0, 0, 6.2832); ctx.fill();
-    ctx.fillStyle = '#ffb83c'; ctx.beginPath(); ctx.ellipse(px, py + 0.6, 7, 3.4, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#fdc341'; ctx.beginPath(); ctx.ellipse(px, py, 9.5, 5, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#e49a51'; ctx.beginPath(); ctx.ellipse(px, py + 0.6, 7, 3.4, 0, 0, 6.2832); ctx.fill();
     const dx = p.dir[0], dy = -p.dir[1] * SIN, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
     for (let k = 0; k < 2; k++) {
@@ -329,65 +329,59 @@ function drawHoleHint(h) {
   if (!['aim', 'walk', 'settle'].includes(G.state) || G.paused) return;
   const b = cur().ball, d = Math.hypot(h.hole[0] - b.x, h.hole[1] - b.y), yd = Math.round(d * YPU) + 'YD';
   const [hx, hy] = proj(h.hole[0], h.hole[1], gH(h, h.hole[0], h.hole[1]) + 0.5);
-  if (hx > 8 && hx < W - 8 && hy > 62 && hy < 272) { drawText(yd, hx, hy - 42, { al: 'c', col: '#fff', ol: NAVY }); return; }
+  if (hx > 8 && hx < W - 8 && hy > 62 && hy < 272) { drawText(yd, hx, hy - 42, { al: 'c', col: CREAM, ol: NAVY }); return; }
   const cx = 90, cy = 168, dx = hx - cx, dy = hy - cy, k = Math.min(Math.abs(76 / (dx || 1e-6)), Math.abs(98 / (dy || 1e-6))), ax = cx + dx * k, ay = cy + dy * k, a = Math.atan2(dy, dx);
   ctx.save(); ctx.translate(Math.round(ax), Math.round(ay)); ctx.rotate(a);
   ctx.fillStyle = NAVY; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-5, -7); ctx.lineTo(-2, 0); ctx.lineTo(-5, 7); ctx.fill();
   ctx.fillStyle = PINK; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-3, -5); ctx.lineTo(-1, 0); ctx.lineTo(-3, 5); ctx.fill();
   ctx.restore();
-  drawText('FLAG ' + yd, clamp(ax, 30, W - 30), clamp(ay + (dy < 0 ? 10 : -16), 58, 270), { al: 'c', col: '#fff', ol: NAVY });
+  drawText('FLAG ' + yd, clamp(ax, 30, W - 30), clamp(ay + (dy < 0 ? 10 : -16), 58, 270), { al: 'c', col: CREAM, ol: NAVY });
 }
 
 // ---------- HUD ----------
 function drawHud() {
+  // ported from preview/game.js playHud(): cream top panel, club bar with a pink stripe, sprite power meter
   const h = G.hole, p = cur(), C = CLUBS[p.club];
-  panel(5, 5, 170, 29);
-  drawText(`HOLE ${h.num}/${G.holes.length}  PAR ${h.spec.par}`, 11, 9, { col: NAVY });
-  if (G.players.length === 2) {
-    ctx.fillStyle = NAVY; ctx.fillRect(10, 20, 5, 9); ctx.fillStyle = p.col; ctx.fillRect(11, 21, 3, 7);
-    drawText(`P${p.id + 1} ${p.name}  STK ${p.strokes}`, 18, 21, { col: '#8a6bb0' });
-  } else drawText(`STROKE ${p.strokes}`, 11, 21, { col: '#8a6bb0' });
-  // weather + wind
-  hudDraw('weather_' + h.weather, 131, 7);
+  panel(4, 4, 172, 30);
+  drawText(`HOLE ${h.num}/${G.holes.length}  PAR ${h.spec.par}`, 9, 8, { col: NAVY });
+  pxRect(9, 19, 4, 9, NAVY); pxRect(10, 20, 2, 7, p.col);
+  drawText(`P${p.id + 1} ${p.name}`, 16, 20, { col: LILAC });
+  drawText(`STK ${p.strokes}`, 84, 20, { col: LILAC });
+  hudDraw('weather_' + h.weather, 130, 6);
   if (h.mph > 0) {
     const ang = Math.atan2(-h.wdy * SIN, h.wdx);
-    ctx.save(); ctx.translate(158, 15); ctx.rotate(ang); ctx.drawImage(IMG.hud, HUDA.aim_arrow.x, HUDA.aim_arrow.y, 8, 8, -4, -4, 8, 8); ctx.restore();
+    ctx.save(); ctx.translate(156, 13); ctx.rotate(ang); ctx.drawImage(IMG.hud, HUDA.aim_arrow.x, HUDA.aim_arrow.y, 8, 8, -4, -4, 8, 8); ctx.restore();
   }
-  drawText(`${h.mph} MPH`, 170, 24, { al: 'r', col: NAVY });
+  drawText(`${h.mph} MPH`, 171, 22, { al: 'r', col: NAVY });
   // buttons under the top panel
-  button('pause', 160, 38, 14, 14, '', () => { G.paused = true; }, { fill: '#f0e8d8', icon: icoPause });
-  button('snd', 143, 38, 14, 14, '', () => { Snd.setSfx(!Snd.S.sfx); Snd.setMus(Snd.S.sfx); }, { fill: Snd.S.sfx ? MINT : '#d8d0c0', icon: icoSpeaker(Snd.S.sfx) });
-  button('scout', 5, 38, 38, 14, 'SCOUT', () => { G.scout = !G.scout; G.pan = null; G.drag = null; Snd.pop(); }, { fill: G.scout ? MINT : '#f0e8d8' });
+  button('scout', 4, 38, 38, 15, 'SCOUT', () => { G.scout = !G.scout; G.pan = null; G.drag = null; Snd.pop(); }, { fill: G.scout ? MINT : CREAM });
+  button('map', 45, 38, 30, 15, 'MAP', () => { if (G.state === 'aim') { Snd.pop(); mapOpen(); } }, { fill: CREAM });
+  button('snd', 143, 38, 15, 15, '', () => { Snd.setSfx(!Snd.S.sfx); Snd.setMus(Snd.S.sfx); }, { fill: Snd.S.sfx ? MINT : UIP.creamLo, icon: icoSpeaker(Snd.S.sfx) });
+  button('pause', 161, 38, 15, 15, '', () => { G.paused = true; }, { fill: CREAM, icon: icoPause });
   giftChips(p);
-  button('map', 46, 38, 30, 14, 'MAP', () => { if (G.state === 'aim') { Snd.pop(); mapOpen(); } }, { fill: '#f0e8d8' });
   if (!(G.drag && G.state === 'aim')) drawHoleHint(h);
   drawCancelZone();
-  // bottom bar
-  panel(5, 291, 170, 25);
-  if (G.players.length === 2) { ctx.fillStyle = p.col; ctx.fillRect(6, 292, 168, 2); }
+  // club bar
+  panel(4, 280, 172, 36, CREAM);
+  pxRect(5, 281, 170, 2, G.players.length === 2 ? p.col : PINK);
+  const cs = p.ranges ? Math.round(p.ranges[p.club] * YPU) : 0;
+  const label = p.ranges ? `${C.name} ${cs}YD` : C.name;
+  pxRect(7, 285, textW(label) + 6, 10, NAVY); drawText(label, 10, 287, { col: CREAM });
   CLUBS.forEach((c, i) => {
-    const x = 9 + i * 21, sel = i === p.club, y = 294 - (sel ? 2 : 0);
-    ctx.fillStyle = NAVY; ctx.fillRect(x, y, 19, 20 + (sel ? 0 : 0));
-    ctx.fillStyle = sel ? YEL : '#f0e4cd'; ctx.fillRect(x + 1, y + 1, 17, 18);
-    hudDraw('club_' + c.id, x + 1, y + 1);
-    UI.rects.push({ id: 'club' + i, x, y: 291, w: 19, h: 25, fn: () => { Snd.pop(); pickClub(i); } });
+    const x = 7 + i * 21, y = 297, sel = i === p.club;
+    panel(x, y, 20, 17, sel ? YEL : CREAM);
+    hudDraw('club_' + c.id, x + 2, y);
+    UI.rects.push({ id: 'club' + i, x, y: 284, w: 20, h: 32, fn: () => { Snd.pop(); pickClub(i); } });
   });
-  // power meter
-  const bx0 = 98, bx1 = 170, info = aimInfo();
-  ctx.fillStyle = NAVY; ctx.fillRect(bx0, 299, bx1 - bx0, 10); ctx.fillStyle = '#fff'; ctx.fillRect(bx0 + 1, 300, bx1 - bx0 - 2, 8);
-  if (info) {
-    const fw = Math.floor((bx1 - bx0 - 2) * info.power);
-    for (let x = 0; x < fw; x++) { const t = x / (bx1 - bx0 - 2); ctx.fillStyle = t < 0.5 ? '#5fbf7a' : t < 0.8 ? '#ffe278' : '#ff5c7a'; ctx.fillRect(bx0 + 1 + x, 300, 1, 8); }
-  } else drawText(G.state === 'aim' ? 'PULL BACK' : '', bx0 + 36, 301, { al: 'c', col: '#b8b0c8' });
-  // club chip: range, lie
-  const bl = p.ball, lie = lieAt(h, bl.x, bl.y), cs = p.ranges ? Math.round(p.ranges[p.club] * YPU) : 0;
-  const label = p.ranges ? `${C.name} ${C.role}  RNG ${cs}YD` : `${C.name} ${C.role}`;
-  const tw = textW(label) + 8;
-  ctx.fillStyle = 'rgba(43,45,66,.82)'; ctx.fillRect(5, 280, tw, 10);
-  drawText(label, 9, 282, { col: CREAM });
+  // power meter from the HUD meter pieces
+  const info = aimInfo(), pw = info ? info.power : 0, segs = 14, lit = Math.round(pw * segs);
+  for (let k = 0; k < segs; k++) hudDraw(k >= lit ? 'meter_empty' : k < 7 ? 'meter_green' : k < 11 ? 'meter_yellow' : 'meter_red', 95 + k * 5, 302);
+  drawText(pw ? Math.round(pw * 100) + '%' : (G.state === 'aim' ? 'PULL BACK' : ''), 172, 287, { al: 'r', col: pw ? NAVY : LILAC });
+  // lie chip
+  const bl = p.ball, lie = lieAt(h, bl.x, bl.y);
   if (lie.label) {
     const lt = `${lie.label} LIE: ${Math.round(lie.pw[p.club] * 100)}% POWER`, lw = textW(lt) + 8;
-    ctx.fillStyle = 'rgba(176,88,40,.88)'; ctx.fillRect(5, 269, lw, 10); drawText(lt, 9, 271, { col: CREAM });
+    panel(4, 266, lw, 12, '#e49a51'); drawText(lt, 8, 268, { col: NAVY });
   }
 }
 function drawToast() {
@@ -397,83 +391,84 @@ function drawToast() {
   ctx.globalAlpha = Math.max(0, a); panel(90 - textW(t.text) / 2 - 8, y, textW(t.text) + 16, 15, t.col); drawText(t.text, 90, y + 4, { al: 'c', col: NAVY }); ctx.globalAlpha = 1;
 }
 function drawIntro() {
+  // preview: pink panel, HOLE n at 3x in cream with a navy outline, hole name in ink, PAR and world in outlined cream
   const h = G.hole, u = G.stateT;
-  const slide = ease(clamp(u / 0.4, 0, 1)), out_ = u > 1.7 ? ease(clamp((u - 1.7) / 0.3, 0, 1)) : 0;
-  const x = (1 - slide) * -190 + out_ * 190;
-  ctx.save(); ctx.translate(Math.round(x), 0);
-  ctx.fillStyle = 'rgba(43,45,66,.45)'; ctx.fillRect(0, 110, W, 78);
-  panel(-2, 106, W + 4, 74, '#fff4e0');
-  ctx.fillStyle = PINK; ctx.fillRect(0, 108, W, 4);
-  drawText(`HOLE ${h.num}`, 90, 116, { al: 'c', sc: 3, col: PINK, ol: NAVY, sh: 'rgba(43,45,66,.4)' });
-  drawText(h.spec.name.toUpperCase(), 90, 146, { al: 'c', col: '#8a6bb0' });
-  drawText(`PAR ${h.spec.par}`, 40, 162, { al: 'c', col: NAVY });
-  hudDraw('weather_' + h.weather, 70, 158); drawText(`${WEATHER[h.weather].label} ${h.mph} MPH`, 90, 162, { col: NAVY });
-  drawText(G.world && !G.world.mix ? G.world.name : 'SURPRISE MIX', 90, 171, { al: 'c', col: 'rgba(43,45,66,.5)' });
-  ctx.restore();
+  const k = Math.min(1, u * 4), out_ = u > 1.7 ? ease(clamp((u - 1.7) / 0.3, 0, 1)) : 0;
+  const y = Math.round(96 - (1 - k) * 40 - out_ * 160);
+  panel(14, y, 152, 74, PINK, undefined, 'rgba(255,255,255,0.6)');
+  drawText(`HOLE ${h.num}`, 90, y + 8, { al: 'c', sc: 3, col: CREAM, ol: NAVY });
+  drawText(h.spec.name.toUpperCase(), 90, y + 36, { al: 'c', col: NAVY });
+  const wn = G.world && !G.world.mix ? G.world.name : 'SURPRISE MIX';
+  drawText(`PAR ${h.spec.par} · ${wn}`, 90, y + 48, { al: 'c', col: CREAM, ol: NAVY });
+  const wl = `${WEATHER[h.weather].label} ${h.mph} MPH`, wx = 90 - (textW(wl) + 18) / 2;
+  hudDraw('weather_' + h.weather, wx, y + 55); drawText(wl, wx + 18, y + 60, { col: NAVY });
 }
 
 // ---------- hole result banner ----------
-const BAN_COL = { ace: null, eagle: '#8cf0d4', birdie: YEL, par: '#ffffff', bogey: '#ffb4a0', dbl: '#ff8a8a', pick: '#c8c0e0' };
+// result card, ported from the preview's sunk card: yellow when at or under par, lilac when over,
+// the golfer's reaction on a cream inner panel, confetti for good results, sweat / anger for bad ones
 function drawBanner(dt) {
-  const B = G.banner; if (!B) return; const t = B.t, good = ['ace', 'eagle', 'birdie'].includes(B.kind);
-  ctx.fillStyle = good ? 'rgba(52,36,92,.66)' : 'rgba(30,32,56,.7)'; ctx.fillRect(0, 0, W, H);
-  // sunburst
-  if (good) {
-    const n = 14; ctx.save(); ctx.translate(90, 190); ctx.rotate(t * 0.35);
-    for (let i = 0; i < n; i += 2) { const a0 = i / n * 6.283, a1 = (i + 1) / n * 6.283; ctx.fillStyle = 'rgba(255,226,120,.16)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a0) * 240, Math.sin(a0) * 240); ctx.lineTo(Math.cos(a1) * 240, Math.sin(a1) * 240); ctx.fill(); }
-    ctx.restore();
-  } else if (B.kind !== 'par') {   // little rain cloud
-    ctx.fillStyle = 'rgba(160,170,200,.5)'; for (const [dx, r] of [[-14, 9], [0, 12], [14, 9]]) { ctx.beginPath(); ctx.ellipse(90 + dx, 36, r, r * .7, 0, 0, 6.2832); ctx.fill(); }
-    for (let i = 0; i < 5; i++) { const yy = 46 + ((t * 40 + i * 9) % 30); ctx.fillStyle = 'rgba(160,200,255,.8)'; ctx.fillRect(72 + i * 9, Math.round(yy), 1, 3); }
-  }
-  // term text with spring-in
+  const B = G.banner; if (!B) return; const t = B.t, good = B.kind !== 'pick' && B.d <= 0, ace = B.kind === 'ace';
+  ctx.fillStyle = 'rgba(10,11,42,.25)'; ctx.fillRect(0, 0, W, H);
+  const k = ease(clamp(t / 0.3, 0, 1)), y = Math.round(54 + (1 - k) * 30), x = 12, w = 156, hh = 208;
+  ctx.globalAlpha = k;
+  panel(x, y, w, hh, good ? YEL : LILAC, good ? '#e49a51' : '#6b63a8', 'rgba(255,255,255,0.6)');
   const lines = B.term.split('\n'), longest = Math.max(...lines.map(l => l.length));
-  const sc = [4, 3, 2].find(s => (longest * 6 - 1) * s <= 164) || 2;
-  const spring = 1 + 0.45 * Math.exp(-t * 6) * Math.cos(t * 16), wob = good ? Math.sin(t * 8) * 1.5 : 0;
-  const col = B.kind === 'ace' ? rainbow(t, 0) : BAN_COL[B.kind];
-  const ty = lines.length > 1 ? 40 : 52;
-  if (t > 0.04) drawText(B.term, 90, Math.round(ty + wob), { al: 'c', sc, col, ol: NAVY, sh: 'rgba(0,0,0,.4)', s: spring });
-  const subY = ty + lines.length * 8 * sc + 6;
-  if (t > 0.4) drawText(B.sub, 90, subY, { al: 'c', col: '#fff', ol: NAVY });
-  if (B.tag && t > 0.7) { const tw = textW(B.tag, 1) + 10, tg = Math.min(1, (t - 0.7) * 5); ctx.save(); ctx.globalAlpha = tg; panel(90 - tw / 2, subY + 13, tw, 12, PINK); drawText(B.tag, 90, subY + 16, { al: 'c', col: '#fff' }); ctx.restore(); }
-  // star of the show
-  const p = B.p, anim = B.anim, cy = 238, hopY = (anim === 'krump' ? -Math.abs(Math.sin(t * 9)) * 6 : 0);
-  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(90, cy + 2, 34, 8, 0, 0, 6.2832); ctx.fill();
-  const enter = ease(clamp(t / 0.35, 0, 1));
-  bigDraw(p.ch, anim, animFrame(anim, Math.max(0, t - 0.1)), 90, cy + hopY + (1 - enter) * 120, 2, false);
-  // stats line
-  const nm = G.players.length === 2 ? `P${p.id + 1} ${p.name}` : p.name;
-  panel(90 - 62, 262, 124, 14, CREAM); drawText(`${nm}  ${B.kind === 'pick' ? 'MAXED OUT' : B.score + (B.score === 1 ? ' STROKE' : ' STROKES')}`, 90, 266, { al: 'c', col: NAVY });
-  if (t > 1.0) drawText('TAP TO CONTINUE', 90, 292, { al: 'c', col: '#fff', a: 0.55 + 0.45 * Math.sin(t * 6) });
+  const sc = [3, 2].find(s => (longest * 6 - 1) * s <= w - 12) || 1, ty = y + 8;
+  const spring = 1 + 0.35 * Math.exp(-t * 6) * Math.cos(t * 16);
+  drawText(B.term, 90, ty, { al: 'c', sc, col: ace ? cycleCol(t) : CREAM, ol: NAVY, s: spring });
+  const subY = ty + lines.length * 8 * sc + 2;
+  drawText(B.sub, 90, subY, { al: 'c', col: NAVY });
+  // inner panel with the golfer's reaction (time runs from the moment the card opens)
+  const iy = subY + 12, ih = hh - (iy - y) - 46;
+  panel(x + 10, iy, w - 20, ih, CREAM);
+  const p = B.p, fy = iy + ih - 10;
+  footShadow(90, fy, 20);
+  charDraw(p.ch, B.anim, Math.max(0, t - 0.15), 90, fy, Math.min(84, ih - 16), { yaw: 0.2 });
+  const tt = Math.max(0, t - 0.3);
+  ctx.save(); ctx.beginPath(); ctx.rect(x + 11, iy + 1, w - 22, ih - 2); ctx.clip();
+  if (good) {
+    const kinds = CONF;
+    for (let i = 0; i < 22; i++) { const sx = x + 14 + ((i * 53) % (w - 28)), sp = 30 + (i * 37) % 40, yy = iy - 8 + ((tt * sp + i * 29) % (ih + 8)); fxDraw(kinds[i % 4], sx + Math.round(Math.sin(tt * 3 + i) * 3), yy); }
+    fxDraw(Math.floor(tt * 8) % 2 ? 'star' : 'sparkle_1', 90 + 30, iy + 22 + Math.round(Math.sin(tt * 5) * 3));
+    fxDraw('heart', 90 - 32, iy + 18 - Math.round(Math.abs(Math.sin(tt * 4)) * 4));
+  } else fxDraw(B.anim === 'flipoff' ? 'anger' : 'sweat', 90 + 22, iy + 18 + Math.round(Math.abs(Math.sin(tt * 4)) * 3));
+  ctx.restore();
+  if (B.tag) panel(90 - (textW(B.tag) + 10) / 2, iy - 6, textW(B.tag) + 10, 12, PINK), drawText(B.tag, 90, iy - 4, { al: 'c', col: NAVY });
+  const nm = G.players.length === 2 ? `P${p.id + 1} ${p.name} · ` : '';
+  const st = B.kind === 'pick' ? 'MAXED OUT' : `${B.score} STROKE${B.score === 1 ? '' : 'S'} · PAR ${B.par}`;
+  drawText(nm + st, 90, y + hh - 38, { al: 'c', col: NAVY });
+  if (t > 1.0 && Math.floor(t * 2) % 2) drawText('TAP TO CONTINUE', 90, y + hh - 24, { al: 'c', col: NAVY });
+  ctx.globalAlpha = 1;
 }
 
 // ---------- scorecard ----------
-const TERM_COLS = { ACE: '#ff8be0', ALB: '#ff8be0', EAG: '#8cf0d4', BIR: YEL, PAR: '#ffffff', BOG: '#ffb4a0', DBL: '#ff8a8a', TRP: '#ff8a8a', MAX: '#c8c0e0' };
+const TERM_COLS = { ACE: PINK, ALB: PINK, EAG: MINT, BIR: YEL, PAR: CREAM, BOG: BLUE, DBL: LILAC, TRP: LILAC, MAX: LILAC };
 function drawCard(dt) {
-  menuBackdrop(dt); ctx.fillStyle = 'rgba(43,45,66,.4)'; ctx.fillRect(0, 0, W, H);
+  menuBackdrop(dt); ctx.fillStyle = 'rgba(10,11,42,.4)'; ctx.fillRect(0, 0, W, H);
   const N = G.holes.length, done = G.holeIdx >= N - 1, comp = N > 3, dense = N > 6, ro = dense ? 3 : comp ? 5 : 8;
   panel(6, comp ? 10 : 20, 168, dense ? 299 : comp ? 270 : 262, CREAM);
   const top = comp ? 10 : 20;
   ctx.fillStyle = PINK; ctx.fillRect(7, top + 1, 166, 15);
-  drawText(done ? 'FINAL HOLE DONE!' : `HOLE ${G.holeIdx + 1} DONE!`, 90, top + 5, { al: 'c', col: '#fff', ol: NAVY });
+  drawText(done ? 'FINAL HOLE DONE!' : `HOLE ${G.holeIdx + 1} DONE!`, 90, top + 5, { al: 'c', col: CREAM, ol: NAVY });
   const pc = G.players.length, colX = pc === 2 ? [112, 150] : [130];
   const cy = dense ? 62 : comp ? 68 : 82;
   G.players.forEach((q, i) => {
     miniDraw(q.ch, 'idle', Math.floor(G.t * 2.2 + i) % 2, colX[i], cy, false);
     drawText(q.name, colX[i], cy + 4, { al: 'c', col: NAVY });
-    if (pc === 2) drawText('P' + (i + 1), colX[i], cy + 14, { al: 'c', col: '#8a6bb0' });
+    if (pc === 2) drawText('P' + (i + 1), colX[i], cy + 14, { al: 'c', col: '#8f87c8' });
   });
   const hy = dense ? 79 : comp ? 88 : 100;
-  drawText('HOLE', 14, hy, { col: '#8a6bb0' }); drawText('PAR', 70, hy, { col: '#8a6bb0' });
+  drawText('HOLE', 14, hy, { col: '#8f87c8' }); drawText('PAR', 70, hy, { col: '#8f87c8' });
   const rowH = dense ? 19 : comp ? 26 : 34, y0 = hy + (dense ? 9 : 11);
   for (let r = 0; r < N; r++) {
     const y = y0 + r * rowH, c = DATA.courses[G.holes[r]];
-    ctx.fillStyle = r % 2 ? 'rgba(43,45,66,.05)' : 'rgba(43,45,66,.1)'; ctx.fillRect(8, y - 3, 164, rowH - (comp ? 1 : 3));
+    ctx.fillStyle = r % 2 ? 'rgba(10,11,42,.05)' : 'rgba(10,11,42,.1)'; ctx.fillRect(8, y - 3, 164, rowH - (comp ? 1 : 3));
     drawText(`${r + 1} ${c.short || c.name.toUpperCase().slice(0, 6)}`, 14, y + ro, { col: NAVY });
     drawText(String(c.par), 76, y + ro, { al: 'c', col: NAVY, sc: 1 });
     G.players.forEach((q, i) => {
       const s = q.scores[r], cx = colX[i];
-      if (s === undefined) { drawText('-', cx, y + ro, { al: 'c', col: '#b8b0c8' }); return; }
+      if (s === undefined) { drawText('-', cx, y + ro, { al: 'c', col: '#8f87c8' }); return; }
       const tm = q.terms[r], hit = r === G.holeIdx, pulse = hit ? Math.round(Math.sin(G.t * 8) * 1) : 0;
       if (dense) {
         ctx.fillStyle = NAVY; ctx.fillRect(cx - 17, y - 2 - pulse, 34, 17 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - 16, y - 1 - pulse, 32, 15 + pulse * 2);
@@ -492,12 +487,12 @@ function drawCard(dt) {
   drawText('TOTAL', 14, ty + 8, { col: NAVY });
   G.players.forEach((q, i) => {
     const d = q.total - par; drawText(String(q.total), colX[i], ty + 2, { al: 'c', sc: 2, col: NAVY });
-    drawText(d === 0 ? 'EVEN' : (d > 0 ? '+' : '') + d, colX[i], ty + 18, { al: 'c', col: d < 0 ? '#2f9e6a' : d > 0 ? '#d8506c' : NAVY });
+    drawText(d === 0 ? 'EVEN' : (d > 0 ? '+' : '') + d, colX[i], ty + 18, { al: 'c', col: d < 0 ? '#67b347' : d > 0 ? '#e5344b' : NAVY });
   });
   if (pc === 2) {
     const [a, b] = [G.players[0].total, G.players[1].total];
     const lead = a === b ? 'ALL SQUARE!' : `P${a < b ? 1 : 2} LEADS BY ${Math.abs(a - b)}`;
-    drawText(lead, 90, ty + 32, { al: 'c', col: '#8a6bb0' });
+    drawText(lead, 90, ty + 32, { al: 'c', col: '#8f87c8' });
   }
   if (G.card.t > 0.7) drawText(done ? 'TAP FOR RESULTS' : 'TAP FOR NEXT HOLE', 90, dense ? 309 : comp ? 288 : 268, { al: 'c', col: comp ? '#fff' : NAVY, ol: comp ? NAVY : undefined, a: 0.55 + 0.45 * Math.sin(G.t * 6) });
 }
@@ -505,7 +500,7 @@ function drawCard(dt) {
 // ---------- final ----------
 const fitSc = (t, max = 168) => [4, 3, 2, 1].find(s => (Math.max(...t.split('\n').map(l => l.length)) * 6 - 1) * s <= max) || 1;
 function drawFinal(dt) {
-  menuBackdrop(dt); ctx.fillStyle = 'rgba(52,36,92,.5)'; ctx.fillRect(0, 0, W, H);
+  menuBackdrop(dt); ctx.fillStyle = 'rgba(10,11,42,.45)'; ctx.fillRect(0, 0, W, H);
   const F = G.final, P = G.players, t = G.stateT;
   ctx.save(); ctx.translate(90, 120); ctx.rotate(G.t * 0.3);
   for (let i = 0; i < 14; i += 2) { const a0 = i / 14 * 6.283, a1 = (i + 1) / 14 * 6.283; ctx.fillStyle = 'rgba(255,226,120,.14)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a0) * 240, Math.sin(a0) * 240); ctx.lineTo(Math.cos(a1) * 240, Math.sin(a1) * 240); ctx.fill(); }
@@ -514,29 +509,29 @@ function drawFinal(dt) {
   if (P.length === 2) {
     if (F.winner >= 0) {
       const w = P[F.winner], l = P[1 - F.winner];
-      drawText(`P${F.winner + 1} WINS!`, 90, 20, { al: 'c', sc: fitSc(`P${F.winner + 1} WINS!`), col: rainbow(G.t, 0), ol: NAVY, sh: 'rgba(0,0,0,.4)', s: spring });
-      drawText(`${w.name} TAKES THE TROPHY`, 90, 56, { al: 'c', col: '#fff', ol: NAVY });
-      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(66, 176, 30, 7, 0, 0, 6.2832); ctx.fill();
+      drawText(`P${F.winner + 1} WINS!`, 90, 20, { al: 'c', sc: fitSc(`P${F.winner + 1} WINS!`), col: rainbow(G.t, 0), ol: NAVY, sh: 'rgba(10,11,42,.4)', s: spring });
+      drawText(`${w.name} TAKES THE TROPHY`, 90, 56, { al: 'c', col: CREAM, ol: NAVY });
+      ctx.fillStyle = 'rgba(10,11,42,.22)'; ctx.beginPath(); ctx.ellipse(66, 176, 30, 7, 0, 0, 6.2832); ctx.fill();
       const wa = Math.floor(G.t / 3) % 2 ? 'moon' : 'krump'; bigDraw(w.ch, wa, animFrame(wa, G.t), 66, 174, 2, false);
-      const la = Math.floor(G.t / 3) % 2 ? 'flipoff' : 'facepalm'; ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(130, 176, 28, 4);
+      const la = Math.floor(G.t / 3) % 2 ? 'flipoff' : 'facepalm'; ctx.fillStyle = 'rgba(10,11,42,.22)'; ctx.fillRect(130, 176, 28, 4);
       bigDraw(l.ch, la, animFrame(la, G.t), 146, 190, 1, false);
-      drawText('LOSER', 146, 194, { al: 'c', col: '#fff' });
+      drawText('LOSER', 146, 194, { al: 'c', col: CREAM });
     } else {
       drawText("IT'S A TIE!", 90, 22, { al: 'c', sc: 3, col: YEL, ol: NAVY, s: spring });
       P.forEach((q, i) => bigDraw(q.ch, 'krump', animFrame('krump', G.t + i * .4), 52 + i * 76, 150, 1, false));
     }
     panel(14, 214, 152, 34, CREAM);
-    P.forEach((q, i) => { drawText(`P${i + 1} ${q.name}`, 22, 220 + i * 12, { col: NAVY }); const wc = i === F.winner ? '#2f9e6a' : NAVY; drawText(String(q.total), 84, 220 + i * 12, { col: wc }); drawText(q.scores.join('-'), 160, 220 + i * 12, { al: 'r', col: NAVY }); });
+    P.forEach((q, i) => { drawText(`P${i + 1} ${q.name}`, 22, 220 + i * 12, { col: NAVY }); const wc = i === F.winner ? '#67b347' : NAVY; drawText(String(q.total), 84, 220 + i * 12, { col: wc }); drawText(q.scores.join('-'), 160, 220 + i * 12, { al: 'r', col: NAVY }); });
   } else {
     const q = P[0], d = F.tot[0] - F.par, an = d <= 1 ? (d <= -2 ? 'moon' : 'krump') : (d >= 6 ? 'flipoff' : 'facepalm');
     const title = d <= -3 ? 'LEGEND!' : d <= -1 ? 'UNDER PAR!' : d === 0 ? 'PAR ROUND!' : d <= 3 ? 'NOT BAD!' : 'OOF!';
-    drawText(title, 90, 20, { al: 'c', sc: fitSc(title), col: d <= 0 ? rainbow(G.t, 0) : '#ffb4a0', ol: NAVY, sh: 'rgba(0,0,0,.4)', s: spring });
-    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(90, 178, 34, 8, 0, 0, 6.2832); ctx.fill();
+    drawText(title, 90, 20, { al: 'c', sc: fitSc(title), col: d <= 0 ? rainbow(G.t, 0) : '#fc8ea9', ol: NAVY, sh: 'rgba(10,11,42,.4)', s: spring });
+    ctx.fillStyle = 'rgba(10,11,42,.22)'; ctx.beginPath(); ctx.ellipse(90, 178, 34, 8, 0, 0, 6.2832); ctx.fill();
     bigDraw(q.ch, an, animFrame(an, G.t), 90, 176, 2, false);
     panel(14, 206, 152, 42, CREAM);
     drawText(`TOTAL ${F.tot[0]} STROKES`, 90, 212, { al: 'c', col: NAVY });
-    drawText(`PAR ${F.par}  ${d === 0 ? 'EVEN' : d < 0 ? Math.abs(d) + ' UNDER' : d + ' OVER'}`, 90, 224, { al: 'c', col: d <= 0 ? '#2f9e6a' : '#d8506c' });
-    drawText(G.world && G.world.mix ? 'SURPRISE MIX' : (F.newBest ? 'NEW BEST ROUND!' : `BEST ${G.world ? G.world.name : 'ROUND'} ${G.best}`), 90, 236, { al: 'c', col: '#8a6bb0' });
+    drawText(`PAR ${F.par}  ${d === 0 ? 'EVEN' : d < 0 ? Math.abs(d) + ' UNDER' : d + ' OVER'}`, 90, 224, { al: 'c', col: d <= 0 ? '#67b347' : '#e5344b' });
+    drawText(G.world && G.world.mix ? 'SURPRISE MIX' : (F.newBest ? 'NEW BEST ROUND!' : `BEST ${G.world ? G.world.name : 'ROUND'} ${G.best}`), 90, 236, { al: 'c', col: '#8f87c8' });
   }
   button('again', 14, 258, 74, 20, 'REPLAY', () => { startRound(); }, { fill: YEL, sc: 1 });
   button('menu', 92, 258, 74, 20, 'WORLDS', () => { Snd.music('menu'); setState('world'); G.hole = null; FX.length = 0; }, { fill: MINT, sc: 1 });
@@ -545,13 +540,13 @@ function drawFinal(dt) {
 
 // ---------- pause ----------
 function drawPause() {
-  ctx.fillStyle = 'rgba(30,32,56,.7)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(10,11,42,.6)'; ctx.fillRect(0, 0, W, H);
   panel(24, 70, 132, 150, CREAM);
   drawText('PAUSED', 90, 78, { al: 'c', sc: 2, col: PINK, ol: NAVY });
   button('resume', 38, 104, 104, 20, 'RESUME', () => { G.paused = false; }, { fill: YEL });
-  button('pmus', 38, 130, 104, 18, 'MUSIC: ' + (Snd.S.mus ? 'ON' : 'OFF'), () => Snd.setMus(!Snd.S.mus), { fill: Snd.S.mus ? MINT : '#d8d0c0' });
-  button('psfx', 38, 152, 104, 18, 'SOUND: ' + (Snd.S.sfx ? 'ON' : 'OFF'), () => Snd.setSfx(!Snd.S.sfx), { fill: Snd.S.sfx ? MINT : '#d8d0c0' });
-  button('quit', 38, 178, 104, 20, 'QUIT TO MENU', () => { G.paused = false; Snd.ambienceOff(); Snd.music('menu'); G.hole = null; FX.length = 0; POPS.length = 0; setState('mode'); }, { fill: '#ffb4a0' });
+  button('pmus', 38, 130, 104, 18, 'MUSIC: ' + (Snd.S.mus ? 'ON' : 'OFF'), () => Snd.setMus(!Snd.S.mus), { fill: Snd.S.mus ? MINT : '#f0d9b5' });
+  button('psfx', 38, 152, 104, 18, 'SOUND: ' + (Snd.S.sfx ? 'ON' : 'OFF'), () => Snd.setSfx(!Snd.S.sfx), { fill: Snd.S.sfx ? MINT : '#f0d9b5' });
+  button('quit', 38, 178, 104, 20, 'QUIT TO MENU', () => { G.paused = false; Snd.ambienceOff(); Snd.music('menu'); G.hole = null; FX.length = 0; POPS.length = 0; setState('mode'); }, { fill: '#fc8ea9' });
 }
 
 // ---------- first-shot hint ----------
@@ -565,7 +560,7 @@ function drawHint() {
   ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(Math.round(fx_) - 3, Math.round(y) - 3, 7, 7); ctx.fillStyle = NAVY; ctx.strokeStyle = NAVY; ctx.lineWidth = 1; ctx.strokeRect(Math.round(fx_) - 3.5, Math.round(y) - 3.5, 7, 7);
   panel(20, 206, 140, 22, CREAM);
   drawText('PULL BACK & LET GO!', 90, 211, { al: 'c', col: NAVY, a: 0.6 + 0.4 * Math.sin(G.t * 6) });
-  drawText('PICK A CLUB BELOW', 90, 220, { al: 'c', col: '#8a6bb0' });
+  drawText('PICK A CLUB BELOW', 90, 220, { al: 'c', col: '#8f87c8' });
 }
 
 // ---------- master draw ----------
@@ -574,11 +569,11 @@ function render(dt) {
   beginUI();
   if (window.R3 !== undefined && R3.failed) {
     ctx.fillStyle = SKY; ctx.fillRect(0, 0, W, H); panel(14, 120, 152, 60, CREAM);
-    drawText('GOOFY GOLF NEEDS 3D', 90, 132, { al: 'c', col: NAVY }); drawText('PLEASE TURN ON WEBGL', 90, 146, { al: 'c', col: '#8a6bb0' }); drawText('OR TRY ANOTHER BROWSER', 90, 158, { al: 'c', col: '#8a6bb0' });
+    drawText('GOOFY GOLF NEEDS 3D', 90, 132, { al: 'c', col: NAVY }); drawText('PLEASE TURN ON WEBGL', 90, 146, { al: 'c', col: '#8f87c8' }); drawText('OR TRY ANOTHER BROWSER', 90, 158, { al: 'c', col: '#8f87c8' });
     return;
   }
   switch (G.state) {
-    case 'boot': ctx.fillStyle = SKY; ctx.fillRect(0, 0, W, H); drawText('LOADING...', 90, 150, { al: 'c', sc: 2, col: '#fff', ol: NAVY }); break;
+    case 'boot': ctx.fillStyle = SKY; ctx.fillRect(0, 0, W, H); drawText('LOADING...', 90, 150, { al: 'c', sc: 2, col: CREAM, ol: NAVY }); break;
     case 'title': case 'mode': drawTitle(dt); break;
     case 'select': drawSelect(dt); break;
     case 'world': drawWorld(dt); break;
@@ -604,7 +599,7 @@ function drawCancelZone() {
   if (!(G.state === 'aim' && G.drag)) return;
   const over = overCancel(), { x, y, r } = CANCEL, pulse = 0.5 + 0.5 * Math.sin(G.t * 8);
   ctx.save();
-  ctx.fillStyle = over ? PINK : 'rgba(43,45,66,.62)'; ctx.beginPath(); ctx.arc(x, y, r + (over ? 2 : 0), 0, 7); ctx.fill();
+  ctx.fillStyle = over ? PINK : 'rgba(10,11,42,.62)'; ctx.beginPath(); ctx.arc(x, y, r + (over ? 2 : 0), 0, 7); ctx.fill();
   ctx.strokeStyle = over ? '#fff' : CREAM; ctx.lineWidth = 1; ctx.setLineDash(over ? [] : [3, 3]); ctx.beginPath(); ctx.arc(x, y, r + (over ? 2 : 0), 0, 7); ctx.stroke(); ctx.setLineDash([]);
   ctx.strokeStyle = NAVY; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5); ctx.moveTo(x + 5, y - 5); ctx.lineTo(x - 5, y + 5); ctx.stroke();
   ctx.strokeStyle = over ? '#fff' : CREAM; ctx.lineWidth = 2; ctx.stroke();
@@ -617,14 +612,14 @@ function drawMully() {
   if (G.state !== 'mully') return;
   const p = cur();
   UI.rects.push({ id: 'mullyblock', x: 0, y: 0, w: W, h: H, fn: () => {} });
-  ctx.fillStyle = 'rgba(43,45,66,.35)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(10,11,42,.35)'; ctx.fillRect(0, 0, W, H);
   panel(14, 118, 152, 74, CREAM);
-  ctx.fillStyle = '#ffd0a0'; ctx.fillRect(15, 119, 150, 13);
+  ctx.fillStyle = '#e49a51'; ctx.fillRect(15, 119, 150, 13);
   drawText('MULLIGAN!', 90, 122, { al: 'c', col: NAVY });
   drawText(`P${p.id + 1}  USE YOUR FREE REDO?`, 90, 137, { al: 'c', col: NAVY });
-  drawText('SHOT AND STROKE UNDONE', 90, 147, { al: 'c', col: '#8a6bb0' });
-  button('mullyredo', 22, 160, 66, 24, 'REDO IT', mullyRedo, { fill: '#9fe8b0' });
-  button('mullykeep', 92, 160, 66, 24, 'KEEP IT', mullyKeep, { fill: '#ffe278' });
+  drawText('SHOT AND STROKE UNDONE', 90, 147, { al: 'c', col: '#8f87c8' });
+  button('mullyredo', 22, 160, 66, 24, 'REDO IT', mullyRedo, { fill: '#8cd354' });
+  button('mullykeep', 92, 160, 66, 24, 'KEEP IT', mullyKeep, { fill: '#fdc341' });
 }
 
 // 2-player marker over the active golfer (3D mode)

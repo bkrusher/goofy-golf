@@ -3,13 +3,14 @@
 //  3D chibi golfers: procedural model, painted faces, smooth procedural animation
 //  Local space: feet at origin, +Y up, facing +Z, character's left = +X.
 // =====================================================================================
+// palettes sampled from the redesign sheets (game_assets/01_characters): one body colour, white gloves and sneakers, navy outline
 const CH3 = {
-  mochi:  { body: '#ff8fb6', shirt: '#ff8fb6', shorts: '#34459e', acc: 'bear', muzzle: '#ffe8da', earIn: '#ffc4d6', btn: '#ffd45a' },
-  waffle: { body: '#ffc23a', shirt: '#ec4a40', shorts: '#e2443c', acc: 'beanie', muzzle: '#fff1c6', hat: '#33b4c2', hatB: '#5cd2da', pom: '#ff7aa8', star: '#ffd84a' },
-  pickle: { body: '#82d24c', shirt: '#82d24c', shorts: '#ffd23a', acc: 'sprout', leaf: '#5cc23a', cord: '#ffffff' },
-  bao:    { body: '#6aa8ff', shirt: '#6aa8ff', shorts: '#e8463e', acc: 'beret', muzzle: '#e8f1ff', hat: '#ea3b3e', cord: '#ffffff', earIn: '#a8ccff' },
+  mochi:  { body: '#fc8ea9', shirt: '#fc8ea9', shorts: '#2a3e92', acc: 'bear', muzzle: '#fddccb', earIn: '#ffbfd0' },
+  waffle: { body: '#fdc341', shirt: '#fdc341', shorts: '#e5344b', acc: 'beanie', muzzle: '#fde39c', hat: '#47bcc6', hatB: '#23a3b8', pom: '#fc8ea9' },
+  pickle: { body: '#8cd354', shirt: '#8cd354', shorts: '#fcd01f', acc: 'sprout', leaf: '#67b347' },
+  bao:    { body: '#6ab0f8', shirt: '#6ab0f8', shorts: '#fb404f', acc: 'cap', muzzle: '#b8dcfc', hat: '#fb404f', earIn: '#b8dcfc' },
 };
-const GLOVE = '#ffffff', SHOE = '#ffffff', SOLE = '#c9c6dc', INKC = '#2b2d42';
+const GLOVE = '#f6f6ff', SHOE = '#f6f6ff', SOLE = '#c4c8ee', INKC = '#0a0b2a';
 
 // ---------- faces ----------
 const FACE_CACHE = {};
@@ -21,36 +22,36 @@ function faceTex(id, ex) {
   const ink = INKC, EY = 114, EX = 46;
   g.lineCap = 'round'; g.lineJoin = 'round';
   // blush
-  g.fillStyle = 'rgba(255,92,140,.42)';
-  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(128 + s * 74, 146, 20, 12, 0, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(252,142,169,.55)';
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(128 + s * 72, 146, 15, 9, 0, 0, 7); g.fill(); }
   // muzzle (bears & co)
   const hasM = !!D.muzzle, MY = 158;
   if (hasM) {
     const gr = g.createRadialGradient(122, MY - 8, 4, 128, MY, 40); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.5, D.muzzle); gr.addColorStop(1, shadeHex(D.muzzle, 0.93));
-    g.fillStyle = gr; g.beginPath(); g.ellipse(128, MY, 42, 29, 0, 0, 7); g.fill();
+    g.fillStyle = gr; g.beginPath(); g.ellipse(128, MY, 31, 22, 0, 0, 7); g.fill();
   }
   // eyes
   g.fillStyle = ink; g.strokeStyle = ink;
-  const shine = (x, y, r) => { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - r * 0.38, y - r * 0.5, r * 0.42, 0, 7); g.fill(); g.beginPath(); g.arc(x + r * 0.36, y + r * 0.42, r * 0.18, 0, 7); g.fill(); g.fillStyle = ink; };
+  const shine = (x, y, r) => { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - r * 0.35, y - r * 0.38, r * 0.4, 0, 7); g.fill(); g.fillStyle = ink; };   // dot eyes with one highlight
   for (const s of [-1, 1]) {
     const x = 128 + s * EX, y = EY;
     g.lineWidth = 8;
     switch (eyes) {
-      case 'open': g.beginPath(); g.ellipse(x, y, 15, 20, 0, 0, 7); g.fill(); shine(x, y, 18); break;
-      case 'wide': g.beginPath(); g.ellipse(x, y, 18, 23, 0, 0, 7); g.fill(); shine(x, y, 21); break;
+      case 'open': g.beginPath(); g.ellipse(x, y, 11, 13, 0, 0, 7); g.fill(); shine(x, y, 12); break;
+      case 'wide': g.beginPath(); g.ellipse(x, y, 13, 15, 0, 0, 7); g.fill(); shine(x, y, 14); break;
       case 'blink': g.beginPath(); g.moveTo(x - 12, y + 2); g.quadraticCurveTo(x, y + 7, x + 12, y + 2); g.stroke(); break;
       case 'happy': g.beginPath(); g.moveTo(x - 13, y + 5); g.quadraticCurveTo(x, y - 13, x + 13, y + 5); g.stroke(); break;
       case 'closed': g.beginPath(); g.moveTo(x - 13, y - 2); g.quadraticCurveTo(x, y + 11, x + 13, y - 2); g.stroke(); break;
       case 'squint': g.beginPath(); g.moveTo(x - s * 12, y - 11); g.lineTo(x + s * 8, y); g.lineTo(x - s * 12, y + 11); g.stroke(); break;
-      case 'angry': g.beginPath(); g.ellipse(x, y + 3, 15, 15, 0, 0, 7); g.fill(); shine(x, y + 3, 15); break;
-      case 'focus': g.beginPath(); g.ellipse(x, y + 2, 14, 15, 0, 0, 7); g.fill(); shine(x, y + 2, 14); break;
+      case 'angry': g.beginPath(); g.ellipse(x, y + 3, 11, 11, 0, 0, 7); g.fill(); shine(x, y + 3, 11); break;
+      case 'focus': g.beginPath(); g.ellipse(x, y + 2, 10, 11, 0, 0, 7); g.fill(); shine(x, y + 2, 11); break;
     }
   }
   if (brows === 'angry') { g.lineWidth = 7; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(128 + s * (EX + 17), EY - 30); g.lineTo(128 + s * (EX - 12), EY - 17); g.stroke(); } }
   if (brows === 'sad') { g.lineWidth = 6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(128 + s * (EX + 16), EY - 19); g.lineTo(128 + s * (EX - 12), EY - 29); g.stroke(); } }
   // nose
   if (hasM) {
-    g.fillStyle = ink; g.beginPath(); g.moveTo(117, MY - 13); g.quadraticCurveTo(128, MY - 17, 139, MY - 13); g.quadraticCurveTo(136, MY - 3, 128, MY - 1); g.quadraticCurveTo(120, MY - 3, 117, MY - 13); g.fill();
+    g.fillStyle = ink; g.beginPath(); g.moveTo(120, MY - 12); g.quadraticCurveTo(128, MY - 15, 136, MY - 12); g.quadraticCurveTo(134, MY - 5, 128, MY - 3); g.quadraticCurveTo(122, MY - 5, 120, MY - 12); g.fill();
     g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(124, MY - 12, 3.5, 2, 0, 0, 7); g.fill();
   }
   // mouth
@@ -119,10 +120,11 @@ class Char3D {
       const cuff = mk(GEO.tor(0.47, 0.08, 10, 28), D.hatB); cuff.rotation.x = Math.PI / 2 - 0.28; cuff.scale.set(1.04, 0.97, 1); cuff.position.set(0, hx + 0.22, -0.05); neck.add(cuff);
       const pom = mk(GEO.ico(0.13, 2), D.pom); pom.position.set(0, hx + 0.69, -0.2); neck.add(pom);
     }
-    if (D.acc === 'beret') {
+    if (D.acc === 'cap') {
       for (const s of [-1, 1]) { const e = mk(GEO.sph(0.12, 12, 8), D.body); e.scale.set(1, 1, 0.6); e.position.set(s * 0.4, hx + 0.26, 0.0); neck.add(e); const ei = new T3.Mesh(GEO.sph(0.07, 10, 6), std(D.earIn)); ei.scale.set(1, 1, 0.4); ei.position.set(s * 0.4, hx + 0.25, 0.06); neck.add(ei); }
-      const b = mk(GEO.sph(0.5, 26, 14), D.hat); b.scale.set(1.08, 0.36, 1.04); b.position.set(-0.04, hx + 0.4, -0.08); b.rotation.set(-0.3, 0, 0.16); neck.add(b);
-      const stem = mk(GEO.cyl(0.03, 0.04, 0.1, 8), D.hat, { ow: 0.012 }); stem.position.set(-0.06, hx + 0.58, -0.13); neck.add(stem);
+      const dome = mk(new T3.SphereGeometry(0.55, 26, 14, 0, Math.PI * 2, 0, Math.PI / 2), D.hat); dome.scale.set(1.02, 0.7, 1.0); dome.position.set(0, hx + 0.26, -0.06); dome.rotation.x = -0.3; neck.add(dome);
+      const brim = mk(GEO.cyl(0.3, 0.32, 0.05, 20), shadeHex(D.hat, 0.86), { ow: 0.016 }); brim.scale.set(1.1, 1, 0.7); brim.position.set(0.04, hx + 0.4, 0.36); brim.rotation.set(-0.32, 0.25, 0); neck.add(brim);
+      const btn = mk(GEO.sph(0.05, 8, 6), D.hat, { ow: 0.012 }); btn.position.set(0, hx + 0.6, -0.12); neck.add(btn);
     }
     if (D.acc === 'sprout') {
       const stem = mk(GEO.cyl(0.025, 0.035, 0.2, 8), D.leaf, { ow: 0.014 }); stem.position.y = hx + 0.54; neck.add(stem);
@@ -167,6 +169,9 @@ class Char3D {
     club.rotation.set(-0.15, 0, 0.12);
     this.setClub('iron');
     this.P = Object.assign({}, POSE0); this.blinkT = 2 + Math.random() * 2; this.lastExpr = '';
+    this.plantOn = true; this.apply(POSE0); this.plantOn = false;
+    { const r = this.root; r.updateMatrixWorld(true); this.ankle0 = this.J.anL.getWorldPosition(new T3.Vector3()).y; }
+    this.plantOn = true;
   }
   setClub(k) { for (const n in this.clubParts) this.clubParts[n].visible = n === k; this.clubId = k; }
   setExpr(ex) { if (ex === this.lastExpr) return; this.lastExpr = ex; this.face.material.map = faceTex(this.id, ex); this.face.material.needsUpdate = true; }
@@ -185,6 +190,16 @@ class Char3D {
     this.club.visible = P.club > 0.5;
     J.shR.scale.setScalar(P.sR);
     if (P.ik > 0.01) this.ikHand('R', P.ik, P.ikx, P.iky, P.ikz, P.sR);
+    if (this.plantOn) this.plant();
+  }
+  // keep the lower sole on the ground (the sprite sheets' fixed foot anchor): no hovering, sinking or sliding while emoting
+  plant() {
+    const J = this.J, r = this.root, q = r.quaternion.clone(), px = r.position.clone();
+    r.quaternion.identity(); r.position.set(0, 0, 0); r.updateMatrixWorld(true);
+    const v = new T3.Vector3(), yL = J.anL.getWorldPosition(v).y, yR = J.anR.getWorldPosition(v).y;
+    r.quaternion.copy(q); r.position.copy(px);
+    if (this.ankle0 === undefined) return;
+    J.hips.position.y += this.ankle0 - Math.min(yL, yR);
   }
   // two-bone IK: pull the hand toward a point given in head space (blended with the FK hand by w)
   ikHand(side, w, hx_, hy_, hz_, sc = 1) {
@@ -231,10 +246,10 @@ function clipPose(anim, t, o = {}) {
       if (u < imp) return lerpPose(B, Cc, Math.pow((u - tb) / (imp - tb), 1.6));
       return lerpPose(Cc, Dd, sm(Math.min(1, (u - imp) / 0.32)));
     }
-    case 'facepalm': { const sh = s(t * 7) * 0.16; return P_({ sR: 1.75, y: -0.03, tx: 0.22, nx: 0.22, ny: -0.12 + sh, nz: 0.14, rf: 1.4, ro: 0.3, re: 1.6, lf: 0.15, lo: 0.25, le: 0.4, club: 0, ik: 1, ikx: -0.12, iky: 0.68, ikz: 0.5 }); }
-    case 'flipoff': { const st = Math.abs(s(t * 9)); return P_({ y: -0.02 + st * 0.03, tx: -0.08, nx: 0.12, nz: 0.08 * s(t * 9), rf: 0.25, ro: 2.75, re: 0.15, lf: 0.15, lo: 0.75, le: 1.9, lt: 0.6, Lf: st * 0.4, Lk: st * 0.6, fin: 1, club: 0 }); }
-    case 'moon': { const wg = s(t * 11); return P_({ y: -0.04, hy: Math.PI + wg * 0.22, tx: 0.75, ny: Math.PI * 0.82, nx: -0.4, lf: -0.4, lo: 0.5, le: 0.2, rf: 2.6, ro: 0.4 + 0.35 * s(t * 8), re: 0.3, Lf: -0.25, Lk: 0.35, Rf: -0.25, Rk: 0.35, drop: 0.2, club: 0 }); }
-    case 'krump': { const p = t * 10, a = s(p), b = Math.abs(s(p)); return P_({ y: -0.06 + b * 0.09, tx: 0.12 + 0.12 * a, tz: 0.1 * s(p * 0.5), nx: 0.1 * a, ny: 0.2 * s(p * 0.5), lf: 0.4, lo: 1.3 + 0.7 * a, le: 1.8, rf: 0.4, ro: 1.3 - 0.7 * a, re: 1.8, Lf: b * 0.5, Lk: b * 0.9, Rf: (1 - b) * 0.5, Rk: (1 - b) * 0.9, Lo: 0.2, Ro: 0.2, club: 0 }); }
+    case 'facepalm': { const sh = s(t * 7.85) * 0.16; return P_({ sR: 1.75, y: -0.03, tx: 0.22, nx: 0.22, ny: -0.12 + sh, nz: 0.14, rf: 1.4, ro: 0.3, re: 1.6, lf: 0.15, lo: 0.25, le: 0.4, club: 0, ik: 1, ikx: -0.12, iky: 0.68, ikz: 0.5 }); }
+    case 'flipoff': { const st = Math.abs(s(t * 9.42)); return P_({ y: -0.02 + st * 0.03, tx: -0.08, nx: 0.12, nz: 0.08 * s(t * 9.42), rf: 0.25, ro: 2.75, re: 0.15, lf: 0.15, lo: 0.75, le: 1.9, lt: 0.6, Lf: st * 0.4, Lk: st * 0.6, fin: 1, club: 0 }); }
+    case 'moon': { const wg = s(t * 9.42); return P_({ y: -0.04, hy: Math.PI + wg * 0.22, tx: 0.75, ny: Math.PI * 0.82, nx: -0.4, lf: -0.4, lo: 0.5, le: 0.2, rf: 2.6, ro: 0.4 + 0.35 * s(t * 9.42), re: 0.3, Lf: -0.25, Lk: 0.35, Rf: -0.25, Rk: 0.35, drop: 0.2, club: 0 }); }
+    case 'krump': { const p = t * 7.85, a = s(p), b = Math.abs(s(p)); return P_({ y: -0.06 + b * 0.09, tx: 0.12 + 0.12 * a, tz: 0.1 * s(p * 0.5), nx: 0.1 * a, ny: 0.2 * s(p * 0.5), lf: 0.4, lo: 1.3 + 0.7 * a, le: 1.8, rf: 0.4, ro: 1.3 - 0.7 * a, re: 1.8, Lf: b * 0.5, Lk: b * 0.9, Rf: (1 - b) * 0.5, Rk: (1 - b) * 0.9, Lo: 0.2, Ro: 0.2, club: 0 }); }
     case 'cheer': { const b = Math.abs(s(t * 7)); return P_({ y: b * 0.16, lo: 2.6, ro: 2.6, le: 0.2, re: 0.2, Lk: b * 0.5, Rk: b * 0.5, nx: -0.1, club: 0 }); }
   }
   return P_({});
@@ -245,7 +260,9 @@ function exprFor(anim, t, o = {}) {
   return EXPR[anim] || EXPR.idle;
 }
 // one live golfer: smooth blend toward the clip pose, blinking
+const UNPLANTED = { walk: 1, cheer: 1 };
 function animChar(ch, anim, t, dt, o = {}) {
+  ch.plantOn = !UNPLANTED[anim];
   const tgt = clipPose(anim, t, o);
   const k = anim === 'swing' ? 1 : 1 - Math.exp(-dt * (o.snap ? 60 : 13));
   if (anim === 'swing' && !o.blendIn) ch.P = tgt; else ch.P = lerpPose(ch.P, tgt, k);
@@ -285,7 +302,7 @@ function charDraw(id, anim, t, sx, sy, hpx, o = {}) {
   const c = portraitChar(id);
   for (const k in PORT.chars) PORT.chars[k].root.visible = false;
   c.root.visible = true;
-  const P = clipPose(anim, t, o); c.apply(P); c.setExpr(o.expr || exprFor(anim, t, o));
+  c.plantOn = !UNPLANTED[anim]; const P = clipPose(anim, t, o); c.apply(P); c.setExpr(o.expr || exprFor(anim, t, o));
   c.setClub(o.club || 'iron'); if (o.noClub) c.club.visible = false;
   c.yawG.rotation.y = (o.yaw != null ? o.yaw : 0.32) * (o.flip ? -1 : 1); c.root.rotation.x = 0;
   PORT.ped.visible = !!o.ped;

@@ -7,7 +7,7 @@ const MAPC = {
 };
 const MAPNAME = { '.': 'FAIRWAY', 'T': 'FAIRWAY', 'H': 'FAIRWAY', 'r': 'ROUGH', 'g': 'GREEN', 's': 'SAND', 'm': 'MUD', '~': 'WATER', 'l': 'LAVA', 'i': 'ICE', 'b': 'BERM', '^': 'BELT', 'v': 'BELT', '<': 'BELT', '>': 'BELT' };
 const MAPLEG = [['.', 'FAIRWAY'], ['g', 'GREEN'], ['r', 'ROUGH'], ['s', 'SAND'], ['m', 'MUD'], ['~', 'WATER'], ['i', 'ICE'], ['l', 'LAVA'], ['^', 'BELT']];
-const RINGCOL = ['#ff5c96', '#ffe278', '#78e2c8', '#ffffff'];
+const RINGCOL = ['#fc8ea9', '#fdc341', '#47bcc6', '#ffffff'];
 
 function mapBox(h) {        // bounding box of the playable cells, in cells
   if (h.mbox) return h.mbox;
@@ -78,10 +78,10 @@ function drawMap() {
   const h = G.hole, p = cur(), B = mapBox(h);
   // blocker so nothing under the map is tappable; taps on it go to mapTap through onPtrDown
   UI.rects.push({ id: 'mapblock', x: 0, y: 0, w: W, h: H, fn: () => { G.mapDrag = false; } });
-  ctx.fillStyle = 'rgba(43,45,66,.78)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(10,11,42,.78)'; ctx.fillRect(0, 0, W, H);
   panel(4, 28, 172, 260, '#2b3a55', NAVY);
   drawText(`MAP  HOLE ${h.num}  PAR ${h.spec.par}`, 10, 33, { col: CREAM });
-  button('mapclose', 148, 31, 24, 12, 'X', mapClose, { fill: '#ffb4a0' });
+  button('mapclose', 148, 31, 24, 12, 'X', mapClose, { fill: '#fc8ea9' });
   // fit the course
   const AX = 9, AY = 46, AW = 162, AH = 176;
   const ppu = Math.min(AW / (B.x1 - B.x0), AH / (B.y1 - B.y0)), mw = Math.ceil((B.x1 - B.x0) * ppu), mh = Math.ceil((B.y1 - B.y0) * ppu);
@@ -95,7 +95,7 @@ function drawMap() {
   // belts
   for (const [i, j, c] of h.special) if (BELT[c]) { const [px, py] = P((i + 0.5) * h.cs, (j + 0.5) * h.cs), d = BELT[c]; mapArrow(px, py, d[0], -d[1], Math.max(1.5, ppu * 0.25), '#fff'); }
   // slopes (steeper ones only)
-  if (ppu > 2.5) for (const s of h.slopes) if (s[4] > 0.45) { const [px, py] = P(s[0], s[1]); mapArrow(px, py, s[2], -s[3], 2, 'rgba(43,45,66,.55)'); }
+  if (ppu > 2.5) for (const s of h.slopes) if (s[4] > 0.45) { const [px, py] = P(s[0], s[1]); mapArrow(px, py, s[2], -s[3], 2, 'rgba(10,11,42,.55)'); }
   // wind zones
   for (const z of h.zones) {
     const [x0, y0] = P(z.rect[0], z.rect[3]), [x1, y1] = P(z.rect[2], z.rect[1]);
@@ -106,19 +106,19 @@ function drawMap() {
   const dot = (x, y, r, col) => { const [px, py] = P(x, y); ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(px, py, r + 1, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); return [px, py]; };
   const ring = (x, y, r, col, fill) => { const [px, py] = P(x, y); ctx.beginPath(); ctx.arc(px, py, r * ppu, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke(); };
   const line = (a, b, col) => { const A = P(a[0], a[1]), Bp = P(b[0], b[1]); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(Bp[0], Bp[1]); ctx.stroke(); ctx.setLineDash([]); };
-  h.bumpers.forEach(b => dot(b.x, b.y, Math.max(2, b.radius * ppu), '#ffa24a'));
-  h.sweepers.forEach(s => { ring(s.x, s.y, s.L, '#ff5c7a', 'rgba(255,92,122,.25)'); dot(s.x, s.y, 2, '#ff5c7a'); });
-  h.vortices.forEach(v => { ring(v.x, v.y, v.r, '#b48cff', 'rgba(180,140,255,.28)'); dot(v.x, v.y, 2, '#b48cff'); });
-  h.fans.forEach(f => { const [px, py] = P(f.x, f.y); dot(f.x, f.y, 2, '#9fe0ff'); mapArrow(px + f.blows[0] * 6, py - f.blows[1] * 6, f.blows[0], -f.blows[1], 4, '#9fe0ff'); });
+  h.bumpers.forEach(b => dot(b.x, b.y, Math.max(2, b.radius * ppu), '#e49a51'));
+  h.sweepers.forEach(s => { ring(s.x, s.y, s.L, '#e5344b', 'rgba(255,92,122,.25)'); dot(s.x, s.y, 2, '#e5344b'); });
+  h.vortices.forEach(v => { ring(v.x, v.y, v.r, '#8f87c8', 'rgba(180,140,255,.28)'); dot(v.x, v.y, 2, '#8f87c8'); });
+  h.fans.forEach(f => { const [px, py] = P(f.x, f.y); dot(f.x, f.y, 2, '#6ab0f8'); mapArrow(px + f.blows[0] * 6, py - f.blows[1] * 6, f.blows[0], -f.blows[1], 4, '#6ab0f8'); });
   h.geysers.forEach(g => dot(g.x, g.y, 2, '#48e0f0'));
   h.moles.forEach(m => dot(m.x, m.y, 2, '#a07048'));
-  h.pads.forEach(pd => { const [px, py] = P(pd.x, pd.y); dot(pd.x, pd.y, 2, '#6cf06c'); mapArrow(px + pd.dir[0] * 5, py - pd.dir[1] * 5, pd.dir[0], -pd.dir[1], 4, '#6cf06c'); });
-  h.gates.forEach(g => { const [px, py] = P(g.x, g.y); ctx.fillStyle = NAVY; ctx.fillRect(px - g.hw * ppu - 1, py - g.hh * ppu - 1, g.hw * 2 * ppu + 2, g.hh * 2 * ppu + 2); ctx.fillStyle = '#ff9a4a'; ctx.fillRect(px - g.hw * ppu, py - g.hh * ppu, g.hw * 2 * ppu, g.hh * 2 * ppu); });
-  h.walkers.forEach(w => { line(w.a, w.b, '#ff8a6a'); dot(w.x, w.y, 2, '#ff8a6a'); });
-  h.birds.forEach(b => { line(b.a, b.b, '#ffe278'); dot(b.x, b.y, 2, '#ffe278'); });
+  h.pads.forEach(pd => { const [px, py] = P(pd.x, pd.y); dot(pd.x, pd.y, 2, '#8cd354'); mapArrow(px + pd.dir[0] * 5, py - pd.dir[1] * 5, pd.dir[0], -pd.dir[1], 4, '#8cd354'); });
+  h.gates.forEach(g => { const [px, py] = P(g.x, g.y); ctx.fillStyle = NAVY; ctx.fillRect(px - g.hw * ppu - 1, py - g.hh * ppu - 1, g.hw * 2 * ppu + 2, g.hh * 2 * ppu + 2); ctx.fillStyle = '#e49a51'; ctx.fillRect(px - g.hw * ppu, py - g.hh * ppu, g.hw * 2 * ppu, g.hh * 2 * ppu); });
+  h.walkers.forEach(w => { line(w.a, w.b, '#fc8ea9'); dot(w.x, w.y, 2, '#fc8ea9'); });
+  h.birds.forEach(b => { line(b.a, b.b, '#fdc341'); dot(b.x, b.y, 2, '#fdc341'); });
   for (let i = 0; i < h.portals.length; i += 2) {
     const a = h.portals[i], b = h.portals[i + 1]; if (!b) continue;
-    line([a.x, a.y], [b.x, b.y], 'rgba(220,160,255,.8)'); dot(a.x, a.y, 2.5, '#d9a0ff'); dot(b.x, b.y, 2.5, '#d9a0ff');
+    line([a.x, a.y], [b.x, b.y], 'rgba(220,160,255,.8)'); dot(a.x, a.y, 2.5, '#8f87c8'); dot(b.x, b.y, 2.5, '#8f87c8');
   }
   // tee, hole
   { const [px, py] = P(h.tee[0], h.tee[1]); ctx.fillStyle = NAVY; ctx.fillRect(px - 3, py - 3, 6, 6); ctx.fillStyle = '#fff'; ctx.fillRect(px - 2, py - 2, 4, 4); }
@@ -155,13 +155,13 @@ function drawMap() {
   if (G.mapPt) {
     const [qx, qy] = G.mapPt, d = Math.hypot(qx - b.x, qy - b.y), c = cellAt(h, qx, qy), dz = gH(h, qx, qy) - gH(h, b.x, b.y), cl = pickFor(p, d);
     const bad = c === '~' || c === 'l';
-    drawText(`${Math.round(d * YPU)}YD  ${bad ? 'HAZARD ' : ''}${MAPNAME[c] || ''}`, 13, ry + 3, { col: bad ? '#ff9a9a' : CREAM });
+    drawText(`${Math.round(d * YPU)}YD  ${bad ? 'HAZARD ' : ''}${MAPNAME[c] || ''}`, 13, ry + 3, { col: bad ? '#fc8ea9' : CREAM });
     const rel = Math.abs(dz) < 0.15 ? 'LEVEL' : dz > 0 ? 'UPHILL' : 'DOWNHILL';
     drawText(`${rel}  ${p.ranges[cl] >= d * 0.95 ? 'USE ' + CLUBS[cl].name : 'TOO FAR'}`, 13, ry + 12, { col: YEL });
     button('maplook', 134, ry + 3, 34, 16, 'LOOK', mapLook, { fill: MINT });
   } else {
     drawText(`FLAG ${Math.round(dh * YPU)}YD   WIND ${h.mph}MPH`, 13, ry + 3, { col: CREAM });
-    drawText('TAP THE MAP TO MEASURE', 13, ry + 12, { col: '#9fb0d0' });
+    drawText('TAP THE MAP TO MEASURE', 13, ry + 12, { col: '#8f87c8' });
   }
   // legend
   let lx = 9, ly = 252; const items = mapPresent(h).map(([c, n]) => [MAPC[c], n]);
@@ -175,6 +175,6 @@ function drawMap() {
     ctx.fillStyle = NAVY; ctx.fillRect(lx, ly + 1, 5, 5); ctx.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`; ctx.fillRect(lx + 1, ly + 2, 3, 3);
     drawText(n, lx + 7, ly, { col: CREAM }); lx += w;
   }
-  button('maprings', 9, 277, 60, 9, G.mapRings === false ? 'RINGS OFF' : 'RINGS ON', () => { G.mapRings = G.mapRings === false; }, { fill: '#f0e8d8' });
-  drawText('D I W P = RANGE', 74, 278, { col: '#9fb0d0' });
+  button('maprings', 9, 277, 60, 9, G.mapRings === false ? 'RINGS OFF' : 'RINGS ON', () => { G.mapRings = G.mapRings === false; }, { fill: '#fff6e0' });
+  drawText('D I W P = RANGE', 74, 278, { col: '#8f87c8' });
 }

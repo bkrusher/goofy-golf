@@ -39,7 +39,7 @@ function updateDial(dt) {
   const D = G.dial; if (!D) { setState('aim'); return; }
   D.t += dt; if (D.msgT > 0) D.msgT -= dt;
 }
-function dialCancel() { G.dial = null; G.drag = null; setState('aim'); Snd.pop(); toast('SHOT CANCELLED', '#ffb4a0'); }
+function dialCancel() { G.dial = null; G.drag = null; setState('aim'); Snd.pop(); toast('SHOT CANCELLED', '#fc8ea9'); }
 function dialTap() {
   const D = G.dial; if (!D || G.state !== 'dial') return;
   if (D.t < (D.phase === 0 ? 0.25 : 0.15)) return;      // ignore the tap that let go of the pull-back
@@ -68,39 +68,39 @@ function drawDial() {
   const D = G.dial, p = cur(), C = CLUBS[D.club];
   UI.rects.push({ id: 'dialblock', x: 0, y: 0, w: W, h: H, fn: () => {} });
   const X0 = 14, X1 = 166, TW = X1 - X0, TY = 232, TH = 12, PY = 206;
-  panel(6, PY, 168, 66, 'rgba(255,244,224,.96)');
-  button('dialx', 150, PY + 3, 20, 12, 'X', dialCancel, { fill: '#ffb4a0' });
+  panel(6, PY, 168, 66, CREAM);
+  button('dialx', 150, PY + 3, 20, 12, 'X', dialCancel, { fill: '#fc8ea9' });
   const u = dialNeedle(D);
   drawText(D.phase === 0 ? 'TAP 1  POWER' : 'TAP 2  DIRECTION', 11, PY + 5, { col: NAVY });
-  drawText(`${C.name}${G.players.length === 2 ? '  P' + (p.id + 1) : ''}${D.phase === 1 ? '  POWER ' + Math.round(D.pwr * 100) + '%' : ''}`, 11, PY + 15, { col: '#8a6bb0' });
+  drawText(`${C.name}${G.players.length === 2 ? '  P' + (p.id + 1) : ''}${D.phase === 1 ? '  POWER ' + Math.round(D.pwr * 100) + '%' : ''}`, 11, PY + 15, { col: '#8f87c8' });
   // track
   ctx.fillStyle = NAVY; ctx.fillRect(X0 - 1, TY - 1, TW + 2, TH + 2);
   if (D.phase === 0) {
-    for (let x = 0; x < TW; x++) { const pw = x / TW * D.cap; ctx.fillStyle = pw > 1.0 ? (((x >> 2) & 1) ? '#7a2540' : '#a03355') : pw < 0.5 ? '#5fbf7a' : pw < 0.8 ? '#ffe278' : '#ff5c7a'; ctx.fillRect(X0 + x, TY, 1, TH); }
+    for (let x = 0; x < TW; x++) { const pw = x / TW * D.cap; ctx.fillStyle = pw > 1.0 ? (((x >> 2) & 1) ? '#7a2540' : '#a03355') : pw < 0.5 ? '#67b347' : pw < 0.8 ? '#fdc341' : '#e5344b'; ctx.fillRect(X0 + x, TY, 1, TH); }
     if (D.cap > 1) {
       const ox = X0 + TW / D.cap; ctx.fillStyle = NAVY; ctx.fillRect(Math.round(ox), TY - 2, 1, TH + 4);
       drawText('TOPPED', (ox + X1) / 2, TY + 2, { al: 'c', col: '#fff' });
     }
-    ctx.fillStyle = 'rgba(43,45,66,.35)'; ctx.fillRect(X0, TY, TW, 3);
+    ctx.fillStyle = 'rgba(10,11,42,.35)'; ctx.fillRect(X0, TY, TW, 3);
     const tx = X0 + D.tf * TW, zw = D.zonePw * TW;
     ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(tx - zw), TY, Math.round(zw * 2) + 1, TH);
     ctx.fillStyle = NAVY; ctx.fillRect(Math.round(tx) - 1, TY - 4, 3, TH + 8);
     drawText(D.club === 3 ? 'PUTT ' + Math.round(D.yd) + ' YD' : 'WANT ' + Math.round(D.target * 100) + '%', clamp(tx, X0 + 22, X1 - 30), TY + TH + 4, { al: 'c', col: NAVY });
   } else {
     const cx = X0 + TW / 2, zw = D.zd * TW / 2 * 2;
-    ctx.fillStyle = '#ff7a8a'; ctx.fillRect(X0, TY, TW, TH);
-    ctx.fillStyle = '#ffd978'; ctx.fillRect(Math.round(cx - zw * 1.9), TY, Math.round(zw * 3.8), TH);
-    ctx.fillStyle = '#5fe08a'; ctx.fillRect(Math.round(cx - zw), TY, Math.round(zw * 2), TH);
-    ctx.fillStyle = 'rgba(43,45,66,.3)'; ctx.fillRect(X0, TY, TW, 3);
+    ctx.fillStyle = '#fc8ea9'; ctx.fillRect(X0, TY, TW, TH);
+    ctx.fillStyle = '#fdc341'; ctx.fillRect(Math.round(cx - zw * 1.9), TY, Math.round(zw * 3.8), TH);
+    ctx.fillStyle = '#8cd354'; ctx.fillRect(Math.round(cx - zw), TY, Math.round(zw * 2), TH);
+    ctx.fillStyle = 'rgba(10,11,42,.3)'; ctx.fillRect(X0, TY, TW, 3);
     ctx.fillStyle = NAVY; ctx.fillRect(Math.round(cx) - 1, TY - 3, 3, TH + 6);
-    drawText('HOOK', X0, TY + TH + 4, { col: '#b04060' }); drawText('SLICE', X1, TY + TH + 4, { al: 'r', col: '#b04060' });
-    drawText('STRAIGHT', cx, TY + TH + 4, { al: 'c', col: '#2c8a50' });
+    drawText('HOOK', X0, TY + TH + 4, { col: '#b8233f' }); drawText('SLICE', X1, TY + TH + 4, { al: 'r', col: '#b8233f' });
+    drawText('STRAIGHT', cx, TY + TH + 4, { al: 'c', col: '#67b347' });
   }
   // needle
   const nx = D.phase === 0 ? X0 + u * TW : X0 + (u + 1) / 2 * TW, frozen = D.t < 0;
   ctx.fillStyle = NAVY; ctx.fillRect(Math.round(nx) - 2, TY - 5, 5, TH + 10);
-  ctx.fillStyle = frozen ? '#9fe0ff' : '#fff'; ctx.fillRect(Math.round(nx) - 1, TY - 4, 3, TH + 8);
+  ctx.fillStyle = frozen ? '#6ab0f8' : '#fff'; ctx.fillRect(Math.round(nx) - 1, TY - 4, 3, TH + 8);
   ctx.fillStyle = NAVY; ctx.beginPath(); ctx.moveTo(nx - 4, TY - 9); ctx.lineTo(nx + 4, TY - 9); ctx.lineTo(nx, TY - 4); ctx.fill();
-  if (D.msgT > 0) drawText(D.msg, 166, PY + 24, { al: 'r', col: D.pwOk ? '#2c8a50' : '#b04060', a: Math.min(1, D.msgT * 3) });
+  if (D.msgT > 0) drawText(D.msg, 166, PY + 24, { al: 'r', col: D.pwOk ? '#67b347' : '#b8233f', a: Math.min(1, D.msgT * 3) });
   else drawText('TAP ANYWHERE!', 90, PY + 54, { al: 'c', col: NAVY, a: 0.6 + 0.4 * Math.sin(G.t * 9) });
 }

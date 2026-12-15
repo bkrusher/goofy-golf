@@ -26,7 +26,7 @@ function drawFX(space) {
       ctx.globalAlpha = a; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(sx, sy, (p.size || 2) * 0.62, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     } else if (p.kind === 'conf') {
       const w = Math.max(1, Math.round(Math.abs(Math.sin(p.t * p.fl + p.ph)) * 4));
-      ctx.fillStyle = CONF_COL[p.name] || '#ffd23a'; ctx.fillRect(sx, sy, w, 4);
+      const f = FXA[p.name]; if (f) ctx.drawImage(IMG.fx, f.x, f.y, f.w, f.h, Math.round(sx), Math.round(sy), w, 4);
     } else if (p.kind === 'ring') {
       const r = lerp(p.r0, p.r1, ease(u));
       ctx.globalAlpha = a; ctx.strokeStyle = p.col; ctx.lineWidth = p.lw || 1.5;
@@ -58,7 +58,7 @@ function sparkleBurst(x, y, z, n = 10) {
 }
 
 // text pops floating above the action (screen coords)
-const TERM_COL = { good: [YEL, NAVY], bad: ['#ff7a8a', NAVY], neutral: ['#ffffff', NAVY], great: ['#8cf0d4', NAVY] };
+const TERM_COL = { good: [YEL, NAVY], bad: [PINK, NAVY], neutral: [CREAM, NAVY], great: [MINT, NAVY] };
 function pop(text, sx, sy, kind = 'neutral', o = {}) {
   const lines = text.split('\n'), longest = Math.max(...lines.map(l => l.length));
   const sc = o.sc || (longest <= 12 ? 2 : 1);
@@ -73,7 +73,7 @@ function drawPops() {
     const rise = Math.min(14, p.t * 40) + Math.max(0, p.t - 0.9) * 18;
     const a = u > 0.78 ? 1 - (u - 0.78) / 0.22 : 1;
     const [fill, ol] = TERM_COL[p.kind] || TERM_COL.neutral;
-    drawText(p.text, p.x, p.y - rise - 7, { sc: p.sc, col: fill, ol, sh: 'rgba(43,45,66,.45)', al: 'c', s: grow, a });
+    drawText(p.text, p.x, p.y - rise - 7, { sc: p.sc, col: fill, ol, sh: 'rgba(10,11,42,.45)', al: 'c', s: grow, a });
   }
 }
 
