@@ -437,9 +437,9 @@ function decorItem(P, kind, x, y, z, opt, pal, k) {
       P.add(GEO.sph(0.07, 6, 5), '#ff7aa8', P3(x, y, z + 1.08)); break; }
     case 'snowman':
       P.add(GEO.sph(0.38, 14, 10), '#ffffff', P3(x, y, z + 0.34)); P.add(GEO.sph(0.28, 14, 10), '#ffffff', P3(x, y, z + 0.86)); P.add(GEO.sph(0.21, 14, 10), '#ffffff', P3(x, y, z + 1.24));
-      P.add(GEO.cyl(0.15, 0.15, 0.22, 10), '#2b2d42', P3(x, y, z + 1.5)); P.add(GEO.cyl(0.25, 0.25, 0.04, 12), '#2b2d42', P3(x, y, z + 1.4));
+      P.add(GEO.cyl(0.15, 0.15, 0.22, 10), '#0a0b2a', P3(x, y, z + 1.5)); P.add(GEO.cyl(0.25, 0.25, 0.04, 12), '#0a0b2a', P3(x, y, z + 1.4));
       P.add(GEO.cone(0.04, 0.22, 6), '#ff8a3a', P3(x, y - 0.26, z + 1.24), [-90, 0, 0]); P.add(GEO.tor(0.22, 0.05, 6, 14), '#ff5c86', P3(x, y, z + 1.08), [90, 0, 0]);
-      P.add(GEO.sph(0.03, 5, 4), '#2b2d42', P3(x - 0.07, y - 0.19, z + 1.3)); P.add(GEO.sph(0.03, 5, 4), '#2b2d42', P3(x + 0.07, y - 0.19, z + 1.3)); break;
+      P.add(GEO.sph(0.03, 5, 4), '#0a0b2a', P3(x - 0.07, y - 0.19, z + 1.3)); P.add(GEO.sph(0.03, 5, 4), '#0a0b2a', P3(x + 0.07, y - 0.19, z + 1.3)); break;
     case 'grave':
       P.add(GEO.box(0.5, 0.48, 0.14), '#a2a2c0', P3(x, y, z + 0.24), [0, r(-12, 12), r(-6, 6)]); P.add(GEO.cyl(0.25, 0.25, 0.14, 12, 1), '#a2a2c0', P3(x, y, z + 0.48), [90, 0, 0], [1, 1, 1]);
       P.add(GEO.box(0.06, 0.24, 0.02), '#6e6e8e', P3(x, y - 0.08, z + 0.34)); P.add(GEO.box(0.18, 0.06, 0.02), '#6e6e8e', P3(x, y - 0.08, z + 0.4)); break;

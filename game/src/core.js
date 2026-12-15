@@ -2,7 +2,14 @@
 // ---------- constants & helpers ----------
 const W = 180, H = 320;
 const SIN = Math.sin(50 * Math.PI / 180), COS = Math.cos(50 * Math.PI / 180);
-const NAVY = '#2b2d42', CREAM = '#fff4e0', PINK = '#ff5c96', YEL = '#ffe278', MINT = '#78e2c8', SKY = '#7ec4ff';
+// UI palette: game_assets/06_ui/ui_style.json from the redesign pack
+const NAVY = '#0a0b2a', CREAM = '#fff6e0', PINK = '#fc8ea9', YEL = '#fdc341', MINT = '#47bcc6', SKY = '#bfe3ff';
+const LILAC = '#8f87c8', GREEN = '#8cd354', BLUE = '#6ab0f8', RED = '#e5344b';
+const UIP = {
+  ink: NAVY, cream: CREAM, creamLo: '#f0d9b5', creamHi: '#ffffff', shade: 'rgba(10,11,42,0.35)', lilac: LILAC,
+  lo: { '#fff6e0': '#f0d9b5', '#fc8ea9': '#d86c98', '#fdc341': '#e49a51', '#47bcc6': '#23a3b8', '#8cd354': '#67b347', '#6ab0f8': '#4478da', '#e5344b': '#b8233f', '#8f87c8': '#6b63a8', '#f0d9b5': '#dcbf95', '#e49a51': '#c26e3c' },
+  sky: ['#b4ddff', '#bce1ff', '#c4e5ff', '#cbe8ff', '#d2ebff', '#d9eeff', '#dff1ff', '#e5f4ff'],
+};
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -64,6 +71,17 @@ const FONT_SRC = {
   '<': '00001/00010/00100/01000/00100/00010/00001', '~': '00000/01000/10101/00010/00000/00000/00000',
   ' ': '00000/00000/00000/00000/00000/00000/00000',
 };
+// glyphs that differ in the redesign font (preview/game.js GLYPH table)
+Object.assign(FONT_SRC, {
+  "3": '11111/00010/00100/00010/00001/10001/01110',
+  "N": '10001/10001/11001/10101/10011/10001/10001',
+  ":": '00000/01100/01100/00000/01100/01100/00000',
+  "/": '00001/00001/00010/00100/01000/10000/10000',
+  "<": '00010/00100/01000/10000/01000/00100/00010',
+  ">": '01000/00100/00010/00001/00010/00100/01000',
+  "·": '00000/00000/00000/01100/01100/00000/00000',
+  "%": '11001/11001/00010/00100/01000/10011/10011',
+});
 const GLY = {};
 for (const k in FONT_SRC) GLY[k] = FONT_SRC[k].split('/').map(r => parseInt(r, 2));
 const _tc = new Map();
@@ -135,15 +153,15 @@ function hudDraw(name, x, y, o = {}) {          // top-left x,y
 // ---------- panels & buttons (immediate-mode UI) ----------
 const UI = { rects: [], press: null };
 function panel(x, y, w, h, fill = CREAM, line = NAVY) {
-  ctx.fillStyle = 'rgba(43,45,66,.38)'; ctx.fillRect(x + 1, y + 2, w, h);
+  ctx.fillStyle = 'rgba(10,11,42,.38)'; ctx.fillRect(x + 1, y + 2, w, h);
   ctx.fillStyle = line; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
 }
 function button(id, x, y, w, h, label, fn, o = {}) {
   const pressed = UI.press === id;
   const dy = pressed ? 1 : 0;
-  const fill = o.fill || YEL, dark = o.dark || 'rgba(43,45,66,.18)';
-  ctx.fillStyle = 'rgba(43,45,66,.4)'; ctx.fillRect(x + 1, y + 2, w, h);
+  const fill = o.fill || YEL, dark = o.dark || 'rgba(10,11,42,.18)';
+  ctx.fillStyle = 'rgba(10,11,42,.4)'; ctx.fillRect(x + 1, y + 2, w, h);
   ctx.fillStyle = NAVY; ctx.fillRect(x, y + dy, w, h);
   ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1 + dy, w - 2, h - 2);
   ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x + 2, y + 1 + dy, w - 4, 1);

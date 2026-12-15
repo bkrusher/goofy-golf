@@ -107,7 +107,7 @@ function buildMole() {
   const b = M(GEO.cap(0.2, 0.22, 6, 12), '#7a5a4a'); b.position.y = 0.2; mole.add(b);
   const belly = M(GEO.sph(0.15, 12, 8), '#c9a07c', { outline: false }); belly.position.set(0, 0.16, 0.1); belly.scale.z = 0.6; mole.add(belly);
   const nose = M(GEO.sph(0.07, 10, 8), '#ff8aa8', { ow: 0.012 }); nose.position.set(0, 0.36, 0.19); mole.add(nose);
-  for (const s of [-1, 1]) { const e = new T3.Mesh(GEO.sph(0.035, 8, 6), std('#2b2d42')); e.position.set(s * 0.08, 0.44, 0.15); mole.add(e); const pw = M(GEO.sph(0.07, 8, 6), '#ffc4b0', { ow: 0.012 }); pw.position.set(s * 0.16, 0.22, 0.14); mole.add(pw); }
+  for (const s of [-1, 1]) { const e = new T3.Mesh(GEO.sph(0.035, 8, 6), std('#0a0b2a')); e.position.set(s * 0.08, 0.44, 0.15); mole.add(e); const pw = M(GEO.sph(0.07, 8, 6), '#ffc4b0', { ow: 0.012 }); pw.position.set(s * 0.16, 0.22, 0.14); mole.add(pw); }
   const hat = M(GEO.cyl(0.13, 0.18, 0.1, 12), '#ffd45a', { ow: 0.014 }); hat.position.y = 0.55; mole.add(hat);
   return g;
 }
@@ -118,25 +118,26 @@ function buildGate(gt) {
   const door = new T3.Group(); g.add(door); g.userData.door = door;
   const n = Math.max(2, Math.round(Math.max(wx, wy) / 0.3));
   for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n - 0.5, seg = M(GEO.box(gt.orient === 'h' ? wx / n : wx, 0.5, gt.orient === 'h' ? wy : wy / n), i % 2 ? '#ffd45a' : '#2b2d42', { ow: 0.016 });
+    const t = (i + 0.5) / n - 0.5, seg = M(GEO.box(gt.orient === 'h' ? wx / n : wx, 0.5, gt.orient === 'h' ? wy : wy / n), i % 2 ? '#ffd45a' : '#0a0b2a', { ow: 0.016 });
     seg.position.set(gt.orient === 'h' ? t * wx : 0, 0.27, gt.orient === 'h' ? 0 : -t * wy); door.add(seg);
   }
   return g;
 }
-function arrowTex() {
-  if (MAT.arrowTex) return MAT.arrowTex;
-  const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
-  g.fillStyle = '#ffb83c'; g.fillRect(0, 0, 64, 128);
-  g.strokeStyle = '#ffffff'; g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const y of [40, 104]) { g.beginPath(); g.moveTo(10, y); g.lineTo(32, y - 26); g.lineTo(54, y); g.stroke(); }
-  const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; t.colorSpace = T3.SRGBColorSpace; return MAT.arrowTex = t;
+// boost pad: the redesign sprite (boost_pad_4dir_2f.png, 28x20, rows = arrow down/right/up/left, 2 glow frames at 4 fps)
+// laid flat on the ground and stretched by 1/sin(50deg) so the 50-degree camera shows it exactly as drawn, 1 texel = 1 px
+function padTex(row) {
+  const key = 'padTex' + row; if (MAT[key]) return MAT[key];
+  const im = IMG.pad, c = document.createElement('canvas'); c.width = 56; c.height = 20;
+  c.getContext('2d').drawImage(im, 0, row * 20, 56, 20, 0, 0, 56, 20);
+  const t = new T3.CanvasTexture(c); t.magFilter = T3.NearestFilter; t.minFilter = T3.NearestFilter; t.generateMipmaps = false;
+  t.colorSpace = T3.SRGBColorSpace; t.repeat.set(0.5, 1); return MAT[key] = t;
 }
 function buildPad(p) {
-  const g = new T3.Group();
-  const rim = M(GEO.cyl(0.6, 0.62, 0.06, 28), '#ffe27a'); rim.position.y = 0.03; g.add(rim);
-  const tex = arrowTex().clone(); tex.needsUpdate = true; tex.repeat.set(1, 1);
-  const top = new T3.Mesh(new T3.PlaneGeometry(0.62, 0.86), new T3.MeshBasicMaterial({ map: tex })); top.rotation.x = -Math.PI / 2; top.position.y = 0.065;
-  const holder = new T3.Group(); holder.rotation.y = yawOf(p.dir[0], p.dir[1]) + Math.PI; holder.add(top); g.add(holder); g.userData.tex = tex;
+  const g = new T3.Group(), d = p.dir, sy = -d[1] * SIN;
+  const row = Math.abs(d[0]) > Math.abs(sy) ? (d[0] > 0 ? 1 : 3) : (d[1] > 0 ? 2 : 0);
+  const tex = padTex(row).clone(); tex.needsUpdate = true;
+  const m = new T3.Mesh(new T3.PlaneGeometry(28 / 20, 20 / (20 * SIN)), new T3.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -4 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.02; m.renderOrder = 2; g.add(m); g.userData.tex = tex;
   return g;
 }
 function buildWalker(skin) {
@@ -146,7 +147,7 @@ function buildWalker(skin) {
     for (const s of [-1, 1]) {
       const st = M(GEO.cyl(0.025, 0.025, 0.16, 6), '#ff5a4a', { ow: 0.01 }); st.position.set(s * 0.12, 0.5, 0.15); body.add(st);
       const e = M(GEO.sph(0.07, 10, 8), '#ffffff', { ow: 0.012 }); e.position.set(s * 0.12, 0.6, 0.16); body.add(e);
-      const pu = new T3.Mesh(GEO.sph(0.035, 8, 6), std('#2b2d42')); pu.position.set(s * 0.12, 0.6, 0.22); body.add(pu);
+      const pu = new T3.Mesh(GEO.sph(0.035, 8, 6), std('#0a0b2a')); pu.position.set(s * 0.12, 0.6, 0.22); body.add(pu);
       const cl = M(GEO.sph(0.15, 12, 8), '#ff6a5a'); cl.scale.set(1, 0.7, 0.8); cl.position.set(s * 0.52, 0.38, 0.2); body.add(cl);
       for (let k = 0; k < 3; k++) { const l = M(GEO.cyl(0.03, 0.02, 0.3, 5), '#e8463e', { ow: 0.01 }); l.position.set(s * 0.36, 0.17, -0.12 + k * 0.12); l.rotation.z = s * 0.9; body.add(l); g.userData.legs.push(l); }
     }
@@ -156,7 +157,7 @@ function buildWalker(skin) {
     const beak = M(GEO.cone(0.06, 0.14, 8), '#ffa43a', { ow: 0.012 }); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.6, 0.3); body.add(beak);
     for (const s of [-1, 1]) {
       const e = new T3.Mesh(GEO.sph(0.04, 8, 6), std('#ffffff')); e.position.set(s * 0.1, 0.68, 0.24); body.add(e);
-      const pu = new T3.Mesh(GEO.sph(0.022, 6, 5), std('#2b2d42')); pu.position.set(s * 0.1, 0.68, 0.27); body.add(pu);
+      const pu = new T3.Mesh(GEO.sph(0.022, 6, 5), std('#0a0b2a')); pu.position.set(s * 0.1, 0.68, 0.27); body.add(pu);
       const w = M(GEO.sph(0.14, 10, 8), '#2f3350'); w.scale.set(0.35, 1, 0.7); w.position.set(s * 0.3, 0.4, 0); w.rotation.z = s * 0.3; body.add(w); g.userData.legs.push(w);
       const f = M(GEO.sph(0.09, 10, 6), '#ffa43a', { ow: 0.012 }); f.scale.set(1, 0.35, 1.4); f.position.set(s * 0.12, 0.03, 0.08); g.add(f);
     }
@@ -178,7 +179,7 @@ function buildBird(color) {
     else for (const s of [-1, 1]) { const ear = M(GEO.cone(0.07, 0.16, 6), c, { ow: 0.012 }); ear.position.set(s * 0.12, 0.27, 0); body.add(ear); }
     for (const s of [-1, 1]) {
       const e = new T3.Mesh(GEO.sph(0.05, 8, 6), std('#ffffff')); e.position.set(s * 0.1, 0.08, 0.22); body.add(e);
-      const pu = new T3.Mesh(GEO.sph(0.028, 6, 5), std('#2b2d42')); pu.position.set(s * 0.1, 0.08, 0.26); body.add(pu);
+      const pu = new T3.Mesh(GEO.sph(0.028, 6, 5), std('#0a0b2a')); pu.position.set(s * 0.1, 0.08, 0.26); body.add(pu);
       const wp = new T3.Group(); wp.position.set(s * 0.2, 0.04, 0); body.add(wp);
       const w = M(GEO.sph(0.24, 12, 8), bat ? '#3f3466' : c); w.scale.set(1, 0.18, 0.6); w.position.x = s * 0.22; wp.add(w); wp.userData.s = s; wings.push(wp);
     }
@@ -188,12 +189,18 @@ function buildBird(color) {
   const sh = blobShadow(0.28, 0.25); g.add(sh); g.userData.shadow = sh;
   return g;
 }
+// bumper: the redesign sprite (bumper_2f.png) in 3D: a low red octagonal puck with a bevelled top,
+// a slate centre with a dark hole, navy outline; the top flashes pink when hit. Ring radius 0.72 world units.
 function buildBumper(b) {
   const g = new T3.Group(), cap = new T3.Group(); g.add(cap); g.userData.cap = cap;
-  g.add(M(GEO.cyl(0.26, 0.32, 0.55, 14), '#fff4e0').translateY(0.27));
-  const c = M(new T3.SphereGeometry(0.72, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), '#ff5c96'); c.scale.y = 0.62; c.position.y = 0.48; cap.add(c);
-  const rim = M(GEO.tor(0.68, 0.06, 8, 28), '#ff86b2', { ow: 0.014 }); rim.rotation.x = Math.PI / 2; rim.position.y = 0.48; cap.add(rim);
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3, s = M(GEO.sph(0.1, 10, 6), '#ffffff', { outline: false }); s.scale.y = 0.4; s.position.set(Math.cos(a) * 0.42, 0.78, Math.sin(a) * 0.42); s.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); cap.add(s); }
+  const oct = (r0, r1, h, col, o) => { const m = M(new T3.CylinderGeometry(r0, r1, h, 8), col, o); m.rotation.y = Math.PI / 8; return m; };
+  const side = oct(0.72, 0.74, 0.26, '#b8233f'); side.position.y = 0.13; cap.add(side);
+  const top = oct(0.6, 0.72, 0.1, '#e5344b', { outline: false }); top.position.y = 0.31; cap.add(top);
+  const ring = oct(0.36, 0.4, 0.06, '#4a4f7a', { ow: 0.014 }); ring.position.y = 0.37; cap.add(ring);
+  const mid = oct(0.3, 0.32, 0.04, '#7a7fa8', { outline: false }); mid.position.y = 0.4; cap.add(mid);
+  const hole = new T3.Mesh(new T3.CircleGeometry(0.1, 12), new T3.MeshBasicMaterial({ color: C3('#0a0b2a') })); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.425; cap.add(hole);
+  g.userData.flashMats = [top.material, side.material];
+  g.userData.base = top.material.color.clone(); g.userData.baseS = side.material.color.clone();
   return g;
 }
 
@@ -215,7 +222,7 @@ function buildActors(S, h) {
   A.ballGeo = GEO.sph(0.2, 22, 16);
   A.ballMat = std('#ffffff', { roughness: 0.35, emissive: C3('#30303a'), emissiveIntensity: 0.25 });
   A.ghostMat = new T3.MeshBasicMaterial({ color: C3('#ffffff'), transparent: true, opacity: 0.4, depthTest: false, depthWrite: false });
-  A.ghostOl = new T3.MeshBasicMaterial({ color: C3('#2b2d42'), transparent: true, opacity: 0.45, depthTest: false, depthWrite: false, side: T3.BackSide });
+  A.ghostOl = new T3.MeshBasicMaterial({ color: C3('#0a0b2a'), transparent: true, opacity: 0.45, depthTest: false, depthWrite: false, side: T3.BackSide });
   S.actors = A; S.actorsHole = h;
   return A;
 }
@@ -267,7 +274,7 @@ function update3DActors(S, h, dt) {
         const m = g.userData.mole; m.position.y = g.userData.hy; m.visible = g.userData.hy > -0.5; m.rotation.z = o.st === 2 ? Math.sin(t * 5 + o.x) * 0.15 : 0;
         break; }
       case 'gate': g.position.set(o.x, visH(h, o.x0, o.y0), -o.y); g.children[0].position.set(o.x0 - o.x, 0.01, -(o.y0 - o.y)); break;
-      case 'pad': g.userData.tex.offset.y = -(t * 1.6) % 1; break;
+      case 'pad': g.userData.tex.offset.x = (Math.floor(t * 4) % 2) * 0.5; break;
       case 'walker': {
         const z = visH(h, o.x, o.y), b = g.userData.body;
         g.position.set(o.x, z, -o.y); g.rotation.y = yawOf(o.hx, o.hy) + (o.skin === 'crab' ? Math.PI / 2 : 0);
@@ -282,7 +289,11 @@ function update3DActors(S, h, dt) {
         g.userData.body.position.y = Math.sin(o.flap * 0.6) * 0.04; if (o.color === 'ufo') g.userData.body.rotation.y += dt * 2;
         g.userData.shadow.position.set(0, gz - z + 0.012, 0); g.userData.shadow.scale.setScalar(1 - Math.min(0.5, o.z * 0.2));
         break; }
-      case 'bumper': { const k = Math.max(0, o.pulse); g.userData.cap.scale.set(1 + 0.18 * k, 1 - 0.22 * k, 1 + 0.18 * k); break; }
+      case 'bumper': {
+        const k = Math.max(0, o.pulse), [mt, ms] = g.userData.flashMats;
+        g.userData.cap.scale.set(1 + 0.1 * k, 1 - 0.18 * k, 1 + 0.1 * k);
+        mt.color.copy(g.userData.base).lerp(C3('#fc8ea9'), k > 0.28 ? 1 : 0); ms.color.copy(g.userData.baseS).lerp(C3('#d86c98'), k > 0.28 ? 1 : 0);   // ~0.18 s hit flash
+        break; }
     }
   }
   // ----- golfers & balls
