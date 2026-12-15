@@ -1,7 +1,7 @@
 'use strict';
 // ---------- characters & sprite helpers ----------
 const CHARS = {
-  mochi: { name: 'MOCHI', col: '#ff7aa8', quip: 'SOFT & SALTY' },
+  mochi: { name: 'MOCHI', col: '#ff7aa8', quip: 'SOFT + SALTY' },
   waffle: { name: 'WAFFLE', col: '#ffd24a', quip: 'EXTRA SYRUP' },
   pickle: { name: 'PICKLE', col: '#6cd06a', quip: 'SOUR LOSER' },
   bao: { name: 'BAO', col: '#6aa8ff', quip: 'STEAMED UP' },

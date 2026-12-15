@@ -23,10 +23,10 @@ function drawFX(space) {
       const name = p.frames ? p.frames[Math.min(p.frames.length - 1, Math.floor(u * p.frames.length))] : p.name;
       fxDraw(name, sx, sy, { sc: p.sc || 1, a });
     } else if (p.kind === 'px') {
-      ctx.globalAlpha = a; ctx.fillStyle = p.col; ctx.fillRect(Math.round(sx), Math.round(sy), p.size || 2, p.size || 2); ctx.globalAlpha = 1;
+      ctx.globalAlpha = a; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(sx, sy, (p.size || 2) * 0.62, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     } else if (p.kind === 'conf') {
       const w = Math.max(1, Math.round(Math.abs(Math.sin(p.t * p.fl + p.ph)) * 4));
-      const f = FXA[p.name]; ctx.drawImage(IMG.fx, f.x, f.y, f.w, f.h, Math.round(sx), Math.round(sy), w, 4);
+      ctx.fillStyle = CONF_COL[p.name] || '#ffd23a'; ctx.fillRect(sx, sy, w, 4);
     } else if (p.kind === 'ring') {
       const r = lerp(p.r0, p.r1, ease(u));
       ctx.globalAlpha = a; ctx.strokeStyle = p.col; ctx.lineWidth = p.lw || 1.5;

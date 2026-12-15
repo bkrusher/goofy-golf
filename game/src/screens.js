@@ -62,7 +62,7 @@ function drawTitle(dt) {
 }
 
 // ---------- character select ----------
-const TAGS = ['SOFT & SALTY', 'EXTRA SYRUP', 'SOUR LOSER', 'STEAMED UP'];
+const TAGS = ['SOFT + SALTY', 'EXTRA SYRUP', 'SOUR LOSER', 'STEAMED UP'];
 function drawSelect(dt) {
   menuBackdrop(dt);
   const step = G.selStep, who = G.mode === 2 ? `PLAYER ${step + 1}` : 'YOU';
@@ -185,7 +185,7 @@ function drawAim(h, p) {
   }
 }
 // ---------- animated ground overlays: belts, ice glints, lava glow, boost pads ----------
-function drawGround(h) {
+function drawGround(h, in3d) {
   const t = h.t, cs = h.cs;
   for (const [i, j, ch] of h.special) {
     const wx = (i + 0.5) * cs, wy = (j + 0.5) * cs;
@@ -199,6 +199,7 @@ function drawGround(h) {
       if (d[0]) { const ax = cx + d[0] * (ph - 5); ctx.moveTo(ax - 3 * d[0], cy - 3); ctx.lineTo(ax + 2 * d[0], cy); ctx.lineTo(ax - 3 * d[0], cy + 3); }
       else { const ay = cy - d[1] * (ph * 0.77 - 3.8); ctx.moveTo(cx - 4, ay + 2.5 * d[1]); ctx.lineTo(cx, ay - 2 * d[1]); ctx.lineTo(cx + 4, ay + 2.5 * d[1]); }
       ctx.stroke(); ctx.restore();
+    } else if (in3d) { continue;
     } else if (ch === 'i') {
       const k = (i * 7 + j * 13) % 11, ph = Math.floor(t * 1.6 + k) % 5;
       if (k < 4 && ph === 0) { const gx = cx - 3 + ((i * 5 + j * 3) % 5), gy = cy - 3 + ((i * 3 + j * 7) % 4); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(gx, gy, 1, 3); ctx.fillRect(gx - 1, gy + 1, 3, 1); }
@@ -221,7 +222,7 @@ function drawGround(h) {
     ctx.globalAlpha = 1;
   }
   // boost pads
-  for (const p of h.pads) {
+  if (!in3d) for (const p of h.pads) {
     const [px, py] = proj(p.x, p.y, gH(h, p.x, p.y));
     ctx.fillStyle = NAVY; ctx.beginPath(); ctx.ellipse(px, py, 11, 6.2, 0, 0, 6.2832); ctx.fill();
     ctx.fillStyle = '#ffe278'; ctx.beginPath(); ctx.ellipse(px, py, 9.5, 5, 0, 0, 6.2832); ctx.fill();
@@ -243,11 +244,13 @@ function drawSkyTint(h) {
 }
 function drawPlayScene(dt) {
   const h = G.hole, p = cur();
-  drawSky(h.weather, G.t, h.mph); drawSkyTint(h);
+  const in3d = draw3DPlay(dt);
+  if (!in3d) { drawSky(h.weather, G.t, h.mph); drawSkyTint(h); }
   ctx.save();
-  if (G.shake > 0) ctx.translate(Math.round(rnd(-1, 1) * G.shake * 0.7), Math.round(rnd(-1, 1) * G.shake * 0.7));
-  const bgIm = IMG['bg' + h.idx]; ctx.drawImage(bgIm, Math.round(-CAM.x), Math.round(-CAM.y));
-  drawZones(h); drawGround(h);
+  if (G.shake > 0) ctx.translate(R3.shx || 0, R3.shy || 0);
+  if (!in3d) { const bgIm = IMG['bg' + h.idx]; ctx.drawImage(bgIm, Math.round(-CAM.x), Math.round(-CAM.y)); }
+  drawZones(h); drawGround(h, in3d);
+  if (!in3d) {
   // things that must stay readable: the ball and the cup. Sprites that stand in front of them turn see-through.
   const occ = [];
   { const hz = gH(h, h.hole[0], h.hole[1]), [hx, hy] = proj(h.hole[0], h.hole[1], hz + 0.4); occ.push([hx, hy, 11, 14]);
@@ -313,6 +316,7 @@ function drawPlayScene(dt) {
     }
     if (a < 1) { ctx.globalAlpha = a; it[1](); ctx.globalAlpha = 1; } else it[1]();
   });
+  } else drawMarkers3D(h);
   if (G.state === 'aim' || G.state === 'dial') drawAim(h, p);
   drawFX('w');
   drawWeatherOverlay(h, dt);
@@ -567,6 +571,12 @@ function drawHint() {
 // ---------- master draw ----------
 function render(dt) {
   UI.rects.length = 0;
+  beginUI();
+  if (window.R3 !== undefined && R3.failed) {
+    ctx.fillStyle = SKY; ctx.fillRect(0, 0, W, H); panel(14, 120, 152, 60, CREAM);
+    drawText('GOOFY GOLF NEEDS 3D', 90, 132, { al: 'c', col: NAVY }); drawText('PLEASE TURN ON WEBGL', 90, 146, { al: 'c', col: '#8a6bb0' }); drawText('OR TRY ANOTHER BROWSER', 90, 158, { al: 'c', col: '#8a6bb0' });
+    return;
+  }
   switch (G.state) {
     case 'boot': ctx.fillStyle = SKY; ctx.fillRect(0, 0, W, H); drawText('LOADING...', 90, 150, { al: 'c', sc: 2, col: '#fff', ol: NAVY }); break;
     case 'title': case 'mode': drawTitle(dt); break;
@@ -615,4 +625,15 @@ function drawMully() {
   drawText('SHOT AND STROKE UNDONE', 90, 147, { al: 'c', col: '#8a6bb0' });
   button('mullyredo', 22, 160, 66, 24, 'REDO IT', mullyRedo, { fill: '#9fe8b0' });
   button('mullykeep', 92, 160, 66, 24, 'KEEP IT', mullyKeep, { fill: '#ffe278' });
+}
+
+// 2-player marker over the active golfer (3D mode)
+function drawMarkers3D(h) {
+  if (!(G.players.length === 2 && G.state === 'aim')) return;
+  const p = cur(), A = SC.play && SC.play.actors, gg = A && A.golfers[p.id]; if (!gg) return;
+  const [sx, sy] = proj(gg.x, gg.y, visH(h, gg.x, gg.y) + 2.55), by = sy + Math.sin(G.t * 6) * 2;
+  ctx.fillStyle = NAVY; ctx.fillRect(Math.round(sx) - 5, Math.round(by) - 1, 11, 7);
+  ctx.fillStyle = p.col; ctx.fillRect(Math.round(sx) - 4, Math.round(by), 9, 5);
+  ctx.fillStyle = NAVY; ctx.fillRect(Math.round(sx) - 1, Math.round(by) + 6, 3, 3); ctx.fillRect(Math.round(sx), Math.round(by) + 9, 1, 1);
+  drawText('P' + (p.id + 1), sx + 1, by - 1, { al: 'c', col: NAVY });
 }

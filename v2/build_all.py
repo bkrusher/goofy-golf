@@ -1,5 +1,5 @@
 import sys, os, json, zlib, time, math
-sys.path.insert(0, "/home/claude/mini_golf/v2")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import worlds, terrain, courses2, pix, courses_data
 
@@ -12,7 +12,7 @@ class H:  # adapter for classic dict courses
         rows = c["rows"]; self.g = [list(r) for r in rows[::-1]]
         self.obs = c["obstacles"]; self.bump = [list(b) for b in c.get("bumpers", [])]
         self.wind = c.get("wind", [])
-CLASSIC_W = dict(tall=["palm", "cactus"], short=["bush", "rock", "flower"], fl=[(255, 120, 160), (255, 226, 110), (160, 140, 255)], pal="shore")
+CLASSIC_W = dict(tall=["tree", "tree", "pine"], short=["bush", "bush", "rock", "flower", "flower"], fl=[(255, 120, 160), (255, 226, 110), (160, 140, 255)], pal="shore")
 
 def main(only=None):
     pix.calibrate()

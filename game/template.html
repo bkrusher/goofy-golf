@@ -8,9 +8,10 @@
 <style>
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#7ec4ff;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{display:flex;align-items:center;justify-content:center;background:linear-gradient(#7ec4ff,#bee4ff)}
-canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;background:#7ec4ff}
+#wrap{position:relative}#g3{position:absolute;left:0;top:0;display:block}#c{position:absolute;left:0;top:0;display:block;touch-action:none;image-rendering:pixelated}
 </style></head>
-<body><canvas id="c"></canvas>
+<body><div id="wrap"><canvas id="g3"></canvas><canvas id="c"></canvas></div>
+<script>/*THREE*/</script>
 <script>
 const ASSETS = /*ASSETS*/;
 const DATA = /*DATA*/;

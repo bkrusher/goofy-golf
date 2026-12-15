@@ -32,3 +32,21 @@ This glues `game/src/*.js` and the art in `out*/` into `game/dist/goofy_golf.htm
 - 1 world unit = 14 yards. Club ranges, hole lengths and slopes all use this.
 - Gifts last one hole and apply to that player only. Putts ignore green slope; approach shots feel it.
 - Changing physics or gifts only needs `game/src` and a rebuild. Changing a hole's layout needs a Blender re-render (`v2/`), and the paths inside the `v2/*.py` scripts point to the original machine, so edit them first.
+
+## 3D renderer (branch `3d`)
+
+The game now renders in real-time 3D with Three.js (r158, vendored in `game/vendor/three.min.js`), following the
+"premium toy diorama" art direction: floating islands with layered cliffs, waterfalls and fences, round storybook trees,
+and four chibi golfers with smooth procedural animation. The game logic (physics, dials, gifts, 2-player) is unchanged.
+
+| file | what it does |
+|---|---|
+| `game/src/g3_core.js` | renderer, camera twin of the old 2D projection (orthographic, 50 deg, 20 px/unit), outlines, mesh merging, sky |
+| `game/src/g3_course.js` | builds one hole: painted ground texture with rounded shorelines, height-mapped terrain, island outline -> cliffs, rails, water/lava falls, animated water & lava, decor, cup/flag/tee, distant islets, clouds, lights |
+| `game/src/g3_char.js` | the four golfers: procedural models, painted face textures (expressions + blinking), pose clips (idle, walk, address, swing, putt, facepalm, flipoff, moon, krump, cheer), arm IK, and the portrait renderer used by menus/cards |
+| `game/src/g3_actors.js` | in-game actors: golfer stance & swing, ball (with see-through ghost and shadow), every obstacle type in 3D |
+| `game/src/g3_scene.js` | per-hole scene setup and per-frame update |
+| `game/src/ui3.js` | menus in the new style (3D title island, golfers on pedestals, world cards with live 3D thumbnails), rounded panels/buttons, vector effects |
+| `tools/export_decor.py` | exports each hole's decor positions to `out4/courses/decor.json` (visual only; layouts are verified unchanged) |
+
+The UI canvas (`#c`) sits on top of the WebGL canvas (`#g3`) and is drawn at full device resolution in 180x320 logical units.

@@ -390,7 +390,7 @@ def build(h, world, seed, targets=None):
     Wd = world
     pts = []
     isl_area = float(island.sum()) * CS * CS
-    ntall = int(3 + isl_area / 75); nshort = int(5 + isl_area / 45)
+    ntall = int(4 + isl_area / 58); nshort = int(9 + isl_area / 26)      # lusher islands (decor is visual only, kept off the play line)
     keepers = [tee, hole] + [tuple(route[k]) for k in range(0, len(route), 4)]
     def occludes(px, py, hgt):
         for (qx, qy) in keepers:

@@ -15,20 +15,23 @@ const unproj = (px, py) => [(px + CAM.x - IMGI.w / 2) / 20 + IMGI.cx, (IMGI.h / 
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 // ---------- canvases ----------
+// #c is the UI canvas, drawn at full device resolution in 180x320 logical units (ctx carries the scale).
+// #g3 underneath is the WebGL world (see g3_*.js).
 const cv = document.getElementById('c');
-const out = cv.getContext('2d');
-const low = document.createElement('canvas'); low.width = W; low.height = H;
-const ctx = low.getContext('2d'); ctx.imageSmoothingEnabled = false;
+const ctx = cv.getContext('2d');
+let UIK = 1;
 function fit() {
-  // integer device-pixel scaling keeps the pixel art perfectly crisp
+  // integer device-pixel scaling keeps the pixel font perfectly crisp
   const s = Math.min(innerWidth / W, innerHeight / H), dpr = window.devicePixelRatio || 1;
   const k = Math.max(1, Math.floor(s * dpr + 0.02));
-  cv.width = W * k; cv.height = H * k;
+  cv.width = W * k; cv.height = H * k; UIK = k;
   cv.style.width = (W * k / dpr) + 'px'; cv.style.height = (H * k / dpr) + 'px';
-  out.imageSmoothingEnabled = false;
+  const wr = document.getElementById('wrap'); if (wr) { wr.style.width = cv.style.width; wr.style.height = cv.style.height; }
+  if (window.__g3) fit3D();
 }
 addEventListener('resize', fit); fit();
-function present() { out.drawImage(low, 0, 0, cv.width, cv.height); }
+function beginUI() { ctx.setTransform(UIK, 0, 0, UIK, 0, 0); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, W, H); }
+function present() {}
 
 // ---------- 5x7 bitmap font ----------
 const FONT_SRC = {

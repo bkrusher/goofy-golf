@@ -46,7 +46,7 @@ WORLDS = [
  dict(id="clock",  name="CLOCKWORK CAMP",col="#b8c4d8", blurb="BELTS AND GEARS",   pal="clock",  tall=["lantern"], short=["gear","crate","barrel"], fl=[(255,214,90),(255,120,120)]),
  dict(id="space",  name="STAR SCRAPS",   col="#6a7cff", blurb="PORTALS AND UFOS",  pal="space",  tall=["crystal"], short=["boulder","rock"], fl=[(255,220,120),(120,240,255)]),
  dict(id="dune",   name="DUNE DERBY",    col="#f2c27a", blurb="SAND AND GOPHERS",  pal="dune",   tall=["cactus","palm"], short=["boulder","rock","bush"], fl=[(255,120,160),(255,226,110)]),
- dict(id="jungle", name="JUNGLE JIGGLE", col="#7ed86e", blurb="MUD AND MONKEYS",   pal="jungle", tall=["palm"], short=["shroom","bush","flower"], fl=[(255,120,160),(255,226,110),(160,140,255)]),
+ dict(id="jungle", name="JUNGLE JIGGLE", col="#7ed86e", blurb="MUD AND MONKEYS",   pal="jungle", tall=["palm","tree"], short=["shroom","bush","flower"], fl=[(255,120,160),(255,226,110),(160,140,255)]),
  dict(id="cloud",  name="CLOUD NINE",    col="#ffc2ea", blurb="WINDY MADNESS",     pal="cloud",  tall=["crystal"], short=["puff","flower"], fl=[(255,170,214),(150,200,255)]),
 ]
 
