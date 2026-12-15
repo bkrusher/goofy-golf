@@ -1,5 +1,5 @@
 import sys, os, json, math
-sys.path.insert(0, "/home/claude/mini_golf/v2")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import char, pix
 from PIL import Image
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)

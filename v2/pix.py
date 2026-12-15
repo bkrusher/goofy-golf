@@ -9,7 +9,7 @@ from mathutils import Vector, Euler, Quaternion
 PXU, ELEV = 20.0, 50.0
 NAVY = np.array([43, 45, 66], np.float32)
 TMP = "/tmp/pix_r"; os.makedirs(TMP, exist_ok=True)
-THR = (0.46, 0.77)
+THR = (0.46, 0.77, 0.985)
 _mats = {}
 
 def s2l(c):
@@ -161,32 +161,107 @@ def _shift(arr, dy, dx, fill=0):
     out[yd, xd] = arr[ys, xs]
     return out
 
+import colorsys
+NBAND = 4
+
+def _toward(h, target, amt):
+    d = ((target - h + 0.5) % 1.0) - 0.5            # shortest signed hue distance
+    return max(-amt, min(amt, d))
+
+def _ramp(rgb):
+    """5-colour hue-shifted ramp for one base colour: shadow2, shadow1, base, light, spec.
+    Shadows slide toward violet, lights toward warm yellow (classic pixel-art hue shifting)."""
+    r, g, b = [v / 255.0 for v in rgb]
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    def mk(dh, ms, mv):
+        hh = (h + dh) % 1.0
+        ss = min(1.0, max(0.0, s * ms)); vv = min(1.0, max(0.0, v * mv))
+        return np.array(colorsys.hsv_to_rgb(hh, ss, vv)) * 255.0
+    sat = min(1.0, s * 2.5)                          # greys barely shift
+    d2 = mk(_toward(h, 0.74, 0.07) * sat, 1.12, 0.62)
+    d1 = mk(_toward(h, 0.74, 0.035) * sat, 1.05, 0.83)
+    bs = np.array([r, g, b]) * 255.0
+    lt = mk(_toward(h, 0.14, 0.025) * sat, 0.86, 1.09)
+    sp = lt * 0.45 + np.array([255, 250, 240]) * 0.55
+    return np.stack([d2, d1, bs, lt, sp]).astype(np.float32)
+
+def _sh(a, dy, dx, fill):
+    return _shift(a, dy, dx, fill)
+
 def stylize(flat, shaded, ids, thr, inner=True):
     H, W = flat.shape[:2]
     a = flat[..., 3] > 127
-    fl = flat[..., :3].astype(np.float32); sh = shaded[..., :3].astype(np.float32)
+    fl = flat[..., :3].astype(np.int32); sh = shaded[..., :3].astype(np.float32)
     lum = lambda c: c @ np.array([0.299, 0.587, 0.114], np.float32)
-    ratio = lum(sh) / np.maximum(lum(fl), 10.0)
-    band = (ratio >= thr[0]).astype(int) + (ratio >= thr[1]).astype(int)
-    dark = fl * 0.58 + np.array([30, 10, 70], np.float32) * 0.40
-    mid = fl * 0.82
-    light = fl + np.array([14, 8, 0], np.float32) * 0.5
-    img = np.where(band[..., None] == 0, dark, np.where(band[..., None] == 1, mid, light))
+    ratio = lum(sh) / np.maximum(lum(fl.astype(np.float32)), 10.0)
+    t1, t2, t3 = thr
+    band = (ratio >= t1).astype(np.int8) + (ratio >= t2).astype(np.int8)
+    band = np.where(a, band, 0).astype(np.int8)
+    key = (fl[..., 0] << 16) | (fl[..., 1] << 8) | fl[..., 2]
+    # ---- clean-up: no orphan pixels inside a colour region (pixel-perfect shading)
+    for _ in range(2):
+        cnt = np.zeros((3, H, W), np.int8)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nb = _sh(band, dy, dx, -1); nk = _sh(key, dy, dx, -1)
+            same = (nk == key) & a
+            for k in range(3): cnt[k] += (same & (nb == k))
+        own = np.take_along_axis(cnt, band[None].astype(np.int64).clip(0, 2), 0)[0]
+        best = cnt.argmax(0).astype(np.int8); bc = cnt.max(0)
+        flip = a & (own == 0) & (bc >= 2)
+        band = np.where(flip, best, band)
+    # ---- spec pop: only a couple of pixels, only where the light really hits and the colour is glossy-ish
+    spec = a & (ratio >= t3) & (band == 2)
+    # ---- colour from ramps
     out = np.zeros((H, W, 4), np.float32)
-    out[a, :3] = np.clip(img, 0, 255)[a]; out[a, 3] = 255
+    uk = np.unique(key[a])
+    lut = {}
+    for k in uk: lut[int(k)] = _ramp(((int(k) >> 16) & 255, (int(k) >> 8) & 255, int(k) & 255))
+    # tones: 0 shadow(d1)  1 base  2 light  3 spec ; the deepest ramp step is kept for the bottom form-shadow + outlines
+    low = ratio < (t1 - 0.55 * (t2 - t1))
+    dn = _sh(a, -1, 0, False)                      # pixel below is empty -> bottom edge
+    deep = a & (band == 0) & (low | ~dn)
+    lightpx = a & (band == 2) & (ratio >= (t2 + (t3 - t2) * 0.40))
+    idx = np.where(band == 0, 0, np.where(band == 1, 1, np.where(lightpx, 3, 2)))
+    idx = np.where(deep & (band == 0) & ~low, 0, idx)
+    idx = np.where(spec, 4, idx)
+    for k, ramp in lut.items():
+        m = a & (key == k)
+        out[m, :3] = ramp[idx[m]]
+    out[a, 3] = 255
+    # ---- rim light on the upper-left edge (1 px)
+    up = _sh(a, 1, 0, False); lf = _sh(a, 0, 1, False)
+    rim = a & ~(up & lf) & (idx >= 2)
+    for k, ramp in lut.items():
+        m = rim & (key == k)
+        out[m, :3] = np.minimum(ramp[3] * 1.04 + 6, 255)
+    # ---- inner outlines where object ids change: dark tint of the shaded side
     if inner:
         idp = ids[..., 0].astype(np.int16)
         im = np.zeros((H, W), bool)
         for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nid = _shift(idp, dy, dx, -1); na = _shift(a, dy, dx, False)
+            nid = _sh(idp, dy, dx, -1); na = _sh(a, dy, dx, False)
             im |= a & na & (nid > idp)
-        col = np.clip(fl * 0.36 + np.array([16, 8, 40], np.float32), 0, 255)
-        out[im, :3] = col[im]
+        for k, ramp in lut.items():
+            m = im & (key == k)
+            out[m, :3] = ramp[0] * 0.55 + NAVY * 0.45
+    # ---- selective outer outline: dark tint of the colour it wraps, lighter on the lit (top/left) side
     m = a; d = m.copy()
     d[1:] |= m[:-1]; d[:-1] |= m[1:]; d[:, 1:] |= m[:, :-1]; d[:, :-1] |= m[:, 1:]
     ring = d & ~m
-    out[..., :3] = np.round(out[..., :3] / 255 * 31) / 31 * 255
-    out[ring, :3] = NAVY; out[ring, 3] = 255
+    nearkey = np.full((H, W), -1, np.int64); lit = np.zeros((H, W), bool)
+    for dy, dx, isl in ((1, 0, False), (-1, 0, True), (0, 1, False), (0, -1, True)):
+        nk = _sh(key, dy, dx, -1); na = _sh(a, dy, dx, False)
+        take = ring & na & (nearkey < 0)
+        nearkey[take] = nk[take]; lit |= take & isl
+    for k, ramp in lut.items():
+        mm = ring & (nearkey == k)
+        base = ramp[0] * 0.16 + NAVY * 0.84
+        out[mm, :3] = base
+        ml = mm & lit
+        out[ml, :3] = ramp[0] * 0.34 + NAVY * 0.66
+    out[ring, 3] = 255
+    q = np.round(out[..., :3] / 255 * 63) / 63 * 255
+    out[..., :3] = q
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
 
 def calibrate():
@@ -199,7 +274,7 @@ def calibrate():
     lum = lambda c: c[..., :3].astype(np.float32) @ np.array([0.299, 0.587, 0.114], np.float32)
     r = (lum(s) / np.maximum(lum(f), 10))[a]
     lo, hi = np.percentile(r, 4), np.percentile(r, 96)
-    THR = (lo + 0.40 * (hi - lo), lo + 0.72 * (hi - lo))
+    THR = (lo + 0.40 * (hi - lo), lo + 0.72 * (hi - lo), lo + 0.965 * (hi - lo))
     print("thresholds", THR, "range", lo, hi)
     return THR
 

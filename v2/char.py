@@ -95,6 +95,26 @@ def build(p):
     add("vein", [pix.stroke([(-.45, .98), (-.33, .98)], .05), pix.stroke([(-.39, .92), (-.39, 1.04)], .05),
                  pix.stroke([(-.45, 1.04), (-.33, 0.92)], .0001)], RED, y=-0.30, thick=0.10)
     B["face"] = F
+
+    # ---------------- polish pass: details that make the 3/4 sprite read as a designed character ----------------
+    accent = p["shorts"]; lite = mix(accent, (255, 255, 255), 0.45); dark = mix(accent, (20, 10, 50), 0.45)
+    # sneakers: white body (existing foot), coloured toe cap, heel tab, dark sole, white sock cuff
+    for k in "AB":
+        an = B["an" + k]
+        pix.sphere("toe" + k, accent, 1.0, (0, -0.15, -0.055), (0.14, 0.14, 0.085), an, 1, 12, 8)
+        pix.sphere("heel" + k, accent, 1.0, (0, 0.12, -0.04), (0.11, 0.08, 0.09), an, 1, 10, 6)
+        pix.sphere("sole" + k, (60, 62, 92), 1.0, (0, -0.07, -0.135), (0.175, 0.285, 0.035), an, 1, 12, 6)
+        pix.cyl("sock" + k, (255, 252, 244), 0.145, 0.07, (0, 0, 0.02), parent=an, pid=1, verts=12)
+    # waistband + buckle on the shorts
+    pix.cyl("belt", lite, 1.0, 0.075, (0, 0, 0.20), parent=hips, pid=2, verts=22, scale=(0.50, 0.425, 1))
+    pix.box("buckle", (255, 232, 150), (0.12, 0.04, 0.09), (0, -0.425, 0.20), parent=hips, pid=2)
+    # sweatbands on both wrists
+    for k in "AB":
+        pix.cyl("band" + k, lite, 0.125, 0.085, (0, 0, -L2 + 0.04), parent=B["el" + k], pid=7, verts=12)
+    # eye highlights ride along with each eye shape so they toggle with it
+    for grp, r, dx, dz in (("eyes_open", .10, -.035, .07), ("eyes_wide", .13, -.045, .08), ("eyes_angry", .09, -.03, .05)):
+        for i, ex in enumerate((-EX, EX)):
+            F[grp].append(pix.prism(f"{grp}hl{i}", (255, 255, 255), pix.circle(ex + dx, EZ + dz, 0.038, 8), 0.10, (0, -0.545, 0), head, 4))
     # accessories
     A = []
     acc, c1, c2 = p["acc"], p["accc"], p["accc2"]
@@ -112,6 +132,7 @@ def build(p):
             A.append(pix.sphere("leaf%d" % s, (96, 200, 100), 0.17, (s * 0.15, 0, 1.40), (1.5, 0.5, 0.8), head, 5, 10, 6, rot=(0, -s * 25, 0)))
     elif acc == "cap":
         A.append(pix.sphere("capdome", c1, 1.0, (0, 0, 0.90), (0.70, 0.64, 0.40), head, 5, 18, 10))
+        A.append(pix.sphere("capbtn", c1, 0.08, (0, 0, 1.24), parent=head, pid=5, seg=10, ring=6))
         A.append(pix.box("visor", mix(c1, (0, 0, 0), 0.2), (0.56, 0.26, 0.05), (0, -0.56, 0.86), (-8, 0, 0), head, 5))
     B["acc"] = A
     return B
