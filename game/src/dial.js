@@ -72,7 +72,7 @@ function drawDial() {
   button('dialx', 150, PY + 3, 20, 12, 'X', dialCancel, { fill: '#ffb4a0' });
   const u = dialNeedle(D);
   drawText(D.phase === 0 ? 'TAP 1  POWER' : 'TAP 2  DIRECTION', 11, PY + 5, { col: NAVY });
-  drawText(`${C.name}${G.players.length === 2 ? '  P' + (p.id + 1) : ''}${D.phase === 1 ? '  POWER ' + Math.round(D.pwr * 100) + '%' : ''}`, 11, PY + 15, { col: '#8a6bb0' });
+  drawText(`${C.name}${G.players.length > 1 ? '  P' + (p.id + 1) : ''}${D.phase === 1 ? '  POWER ' + Math.round(D.pwr * 100) + '%' : ''}`, 11, PY + 15, { col: '#8a6bb0' });
   // track
   ctx.fillStyle = NAVY; ctx.fillRect(X0 - 1, TY - 1, TW + 2, TH + 2);
   if (D.phase === 0) {

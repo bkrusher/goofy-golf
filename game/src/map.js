@@ -56,7 +56,7 @@ function mapTap(x, y) {
 function mapLook() {      // jump the real camera to the marker
   const h = G.hole; if (!G.mapPt) return;
   const [x, y] = G.mapPt, [cx, cy] = camFocus(x, y, gH(h, x, y), 90, 150);
-  CAM.x = cx; CAM.y = cy; G.scout = true; G.pan = null; clampCam(); mapClose();
+  CAM.x = cx; CAM.y = cy; G.scout = true; G.camFree = true; G.pan = null; clampCam(); mapClose();
 }
 function pickFor(p, d) {
   let pick = p.ranges.indexOf(Math.max(...p.ranges));

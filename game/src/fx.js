@@ -30,7 +30,7 @@ function drawFX(space) {
     } else if (p.kind === 'ring') {
       const r = lerp(p.r0, p.r1, ease(u));
       ctx.globalAlpha = a; ctx.strokeStyle = p.col; ctx.lineWidth = p.lw || 1.5;
-      ctx.beginPath(); ctx.ellipse(sx, sy, r * 20, r * 20 * SIN, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.ellipse(sx, sy, r * 20 * CAM.z, r * 20 * SIN * CAM.z, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
     }
   }
 }

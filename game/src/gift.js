@@ -39,21 +39,21 @@ function applyMod(p) {
 }
 
 function startGifts() {
-  const t = G.players.map(q => q.total);
-  const first = t[0] === t[1] ? (Math.random() < 0.5 ? 0 : 1) : (t[0] > t[1] ? 0 : 1);       // whoever is behind picks first
-  G.active = [[], []]; G.mullUsed = [false, false];
+  const N = G.players.length, t = G.players.map(q => q.total), tie = G.players.map(() => Math.random());
+  const order = G.players.map((q, i) => i).sort((a, b) => (t[b] - t[a]) || (tie[a] - tie[b]));       // whoever is furthest behind picks first
+  G.active = G.players.map(() => []); G.mullUsed = G.players.map(() => false);
   const deal = () => { const ids = GIFT_IDS.slice(); for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; } return ids.slice(0, 3); };
-  G.gift = { t: 0, step: 0, order: [first, 1 - first], who: 0, cards: [deal(), deal()], pick: [null, null], result: [], doneT: 0 };
+  G.gift = { t: 0, step: 0, order, who: 0, cards: G.players.map(deal), pick: G.players.map(() => null), result: [], doneT: 0 };
   setState('gift'); Snd.ding();
 }
 function giftPick(slot) {
   const g = G.gift; if (!g || g.step !== 0) return;
-  const pid = g.order[g.who]; g.pick[pid] = slot; Snd.pop();
-  if (g.who === 0) { g.who = 1; g.t = 0; return; }
-  // both have chosen: reveal both together
+  const pid = g.order[g.who], N = g.order.length; g.pick[pid] = slot; Snd.pop();
+  if (g.who < N - 1) { g.who++; g.t = 0; return; }
+  // everyone has chosen: reveal all together. A curse hits the next player round the table (with two players, the opponent).
   g.step = 1; g.t = 0;
-  for (let i = 0; i < 2; i++) {
-    const gid = g.cards[i][g.pick[i]], d = GIFTS[gid], target = d.kind === 'boost' ? i : 1 - i;
+  for (let i = 0; i < N; i++) {
+    const gid = g.cards[i][g.pick[i]], d = GIFTS[gid], target = d.kind === 'boost' ? i : (i + 1) % N;
     g.result[i] = { gid, target }; if (!G.active[target].includes(gid)) G.active[target].push(gid);
   }
 }
@@ -84,11 +84,12 @@ function drawGiftFront(x, y, w, h, gid, owner) {
   ctx.fillStyle = CREAM; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
   ctx.fillStyle = d.col; ctx.fillRect(x + 2, y + 2, w - 4, 20);
   drawText(d.kind === 'boost' ? 'BOOST' : 'CURSE', x + w / 2, y + 8, { al: 'c', col: NAVY });
-  ctx.fillStyle = NAVY; ctx.fillRect(x + w / 2 - 12, y + 30, 24, 24); ctx.fillStyle = d.col; ctx.fillRect(x + w / 2 - 11, y + 31, 22, 22);
-  drawText(d.kind === 'boost' ? '+' : '-', x + w / 2, y + 33, { al: 'c', sc: 2, col: NAVY });
+  const cp = h < 90, iy = cp ? 26 : 30, wy = cp ? 53 : 62, ws = cp ? 8 : 9;
+  ctx.fillStyle = NAVY; ctx.fillRect(x + w / 2 - 12, y + iy, 24, 24); ctx.fillStyle = d.col; ctx.fillRect(x + w / 2 - 11, y + iy + 1, 22, 22);
+  drawText(d.kind === 'boost' ? '+' : '-', x + w / 2, y + iy + 3, { al: 'c', sc: 2, col: NAVY });
   const words = d.name.split(' ');
-  words.forEach((wd, i) => drawText(wd, x + w / 2, y + 62 + i * 9, { al: 'c', col: NAVY }));
-  drawText('P' + (owner + 1) + ' DREW', x + w / 2, y + h - 12, { al: 'c', col: '#8a6bb0' });
+  words.forEach((wd, i) => drawText(wd, x + w / 2, y + wy + i * ws, { al: 'c', col: NAVY }));
+  drawText('P' + (owner + 1) + ' DREW', x + w / 2, y + h - (h < 90 ? 10 : 12), { al: 'c', col: '#8a6bb0' });
 }
 
 function drawGift(dt) {
@@ -111,26 +112,27 @@ function drawGift(dt) {
     drawText('TAP A CARD', 90, 212, { al: 'c', col: NAVY, a: 0.6 + 0.4 * Math.sin(G.t * 7) });
     // what was picked so far (hidden)
     const done = g.order.slice(0, g.who).map(i => `P${i + 1}`);
-    if (done.length) drawText(`${done.join(' ')} HAS CHOSEN`, 90, 228, { al: 'c', col: '#2f9e6a' });
+    if (done.length) drawText(`${done.join(' ')} ${done.length > 1 ? 'HAVE' : 'HAS'} CHOSEN`, 90, 228, { al: 'c', col: '#2f9e6a' });
   } else {
-    const t = g.t;
-    for (let i = 0; i < 2; i++) {
-      const x = 12 + i * 82, y = 44, w = 74, h = 100, u = clamp((t - 0.35 - i * 0.25) / 0.5, 0, 1), sx = Math.abs(Math.cos(u * Math.PI)), front = u > 0.5;
+    const t = g.t, N = g.result.length, two = N === 2;
+    const cw = two ? 74 : 52, chh = two ? 100 : 84, gap = two ? 82 : 58, x0 = two ? 12 : 8, cy0 = two ? 44 : 40;
+    for (let i = 0; i < N; i++) {
+      const x = x0 + i * gap, y = cy0, w = cw, h = chh, u = clamp((t - 0.35 - i * 0.25) / 0.5, 0, 1), sx = Math.abs(Math.cos(u * Math.PI)), front = u > 0.5;
       ctx.save(); ctx.translate(x + w / 2, 0); ctx.scale(Math.max(0.02, sx), 1); ctx.translate(-(x + w / 2), 0);
       if (front) drawGiftFront(x, y, w, h, g.result[i].gid, i); else drawCardBack(x, y, w, h, false, 0, 'P' + (i + 1));
       ctx.restore();
       if (u > 0.5 && u < 0.56) Snd.tick();
     }
     if (t > 1.25) {
-      let y = 156;
-      for (let i = 0; i < 2; i++) {
+      let y = two ? 156 : 134; const rh = two ? 44 : 36, rs = two ? 50 : 41, l1 = two ? 16 : 13, l2 = two ? 28 : 23;
+      for (let i = 0; i < N; i++) {
         const r = g.result[i], d = GIFTS[r.gid], a = Math.min(1, (t - 1.25 - i * 0.3) * 3);
         if (a <= 0) continue; ctx.globalAlpha = a;
-        ctx.fillStyle = NAVY; ctx.fillRect(10, y, 160, 44); ctx.fillStyle = d.col; ctx.fillRect(11, y + 1, 4, 42); ctx.fillStyle = '#fffaf0'; ctx.fillRect(15, y + 1, 154, 42);
-        drawText(`P${i + 1} DREW ${d.name}`, 20, y + 5, { col: NAVY });
-        drawText(d.desc, 20, y + 16, { col: d.kind === 'boost' ? '#2f9e6a' : '#d8506c' });
-        drawText(r.target === i ? `HELPS P${r.target + 1} NEXT HOLE` : `HITS P${r.target + 1} NEXT HOLE`, 20, y + 28, { col: '#8a6bb0' });
-        ctx.globalAlpha = 1; y += 50;
+        ctx.fillStyle = NAVY; ctx.fillRect(10, y, 160, rh); ctx.fillStyle = d.col; ctx.fillRect(11, y + 1, 4, rh - 2); ctx.fillStyle = '#fffaf0'; ctx.fillRect(15, y + 1, 154, rh - 2);
+        drawText(`P${i + 1} DREW ${d.name}`, 20, y + (two ? 5 : 3), { col: NAVY });
+        drawText(d.desc, 20, y + l1 - (two ? 0 : 1), { col: d.kind === 'boost' ? '#2f9e6a' : '#d8506c' });
+        drawText(r.target === i ? `HELPS P${r.target + 1} NEXT HOLE` : `HITS P${r.target + 1} NEXT HOLE`, 20, y + l2, { col: '#8a6bb0' });
+        ctx.globalAlpha = 1; y += rs;
       }
     }
     if (t > 2.1) drawText('TAP TO TEE OFF!', 90, 266, { al: 'c', sc: 1, col: NAVY, a: 0.6 + 0.4 * Math.sin(G.t * 8) });

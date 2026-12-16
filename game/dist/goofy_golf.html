@@ -34,9 +34,15 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
 // camera: the hole's picture is big; CAM is the top-left corner of the 180x320 window looking at it
 const IMGI = { w: 180, h: 320, cx: 4.5, ty: 8.55 };
-const CAM = { x: 0, y: 0, tx: 0, ty: 0 };
-const proj = (x, y, z = 0) => [IMGI.w / 2 + (x - IMGI.cx) * 20 - CAM.x, IMGI.h / 2 - ((y - IMGI.ty) * SIN + z * COS) * 20 - CAM.y];
-const unproj = (px, py) => [(px + CAM.x - IMGI.w / 2) / 20 + IMGI.cx, (IMGI.h / 2 - py - CAM.y) / (20 * SIN) + IMGI.ty];
+const CAM = { x: 0, y: 0, tx: 0, ty: 0, z: 1 };       // z = zoom about the screen centre (3D only)
+const proj = (x, y, z = 0) => {
+  const px = IMGI.w / 2 + (x - IMGI.cx) * 20 - CAM.x, py = IMGI.h / 2 - ((y - IMGI.ty) * SIN + z * COS) * 20 - CAM.y, k = CAM.z;
+  return k === 1 ? [px, py] : [90 + (px - 90) * k, 160 + (py - 160) * k];
+};
+const unproj = (px, py) => {
+  const k = CAM.z; if (k !== 1) { px = 90 + (px - 90) / k; py = 160 + (py - 160) / k; }
+  return [(px + CAM.x - IMGI.w / 2) / 20 + IMGI.cx, (IMGI.h / 2 - py - CAM.y) / (20 * SIN) + IMGI.ty];
+};
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 // ---------- canvases ----------
@@ -188,19 +194,35 @@ function toLogical(e) {
   const r = cv.getBoundingClientRect();
   return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
 }
+const touches = new Map(); let pinch = null, pinchLock = false;
+const pinchDist = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+const pinchMid = () => { const [a, b] = [...touches.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   Snd.unlock();
-  const [x, y] = toLogical(e); ptr.x = x; ptr.y = y; ptr.down = true;
+  const [x, y] = toLogical(e); touches.set(e.pointerId, [x, y]);
+  if (touches.size === 2) {         // second finger: pinch to zoom, cancel whatever the first finger started
+    pinch = { d0: pinchDist() }; pinchLock = true; ptr.down = false; ptr.hit = null; UI.press = null;
+    if (window.onPinchStart) window.onPinchStart();
+    return;
+  }
+  if (touches.size > 2 || pinchLock) return;
+  ptr.x = x; ptr.y = y; ptr.down = true;
   ptr.hit = hit(x, y); UI.press = ptr.hit ? ptr.hit.id : null;
   if (window.onPtrDown) window.onPtrDown(x, y, ptr.hit);
 });
 cv.addEventListener('pointermove', e => {
-  const [x, y] = toLogical(e); ptr.x = x; ptr.y = y;
+  const [x, y] = toLogical(e);
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, [x, y]);
+  if (pinch && touches.size === 2) { const m = pinchMid(); if (window.onPinch) window.onPinch(pinchDist() / pinch.d0, m[0], m[1]); return; }
+  if (pinchLock) return;
+  ptr.x = x; ptr.y = y;
   if (ptr.down && window.onPtrMove) window.onPtrMove(x, y);
 });
 function ptrUp(e) {
   Snd.unlock();
+  touches.delete(e.pointerId);
+  if (pinchLock) { if (touches.size < 2) pinch = null; if (touches.size === 0) pinchLock = false; return; }
   if (!ptr.down) return; ptr.down = false;
   const [x, y] = toLogical(e); ptr.x = x; ptr.y = y;
   const h = hit(x, y); const pressed = UI.press; UI.press = null;
@@ -210,6 +232,8 @@ function ptrUp(e) {
 }
 cv.addEventListener('pointerup', ptrUp);
 cv.addEventListener('pointercancel', ptrUp);
+// desktop: mouse wheel / trackpad pinch zooms too (handy for testing)
+cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = toLogical(e); if (window.onWheelZoom) window.onWheelZoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), x, y); }, { passive: false });
 ['touchstart', 'touchmove', 'gesturestart'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 document.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -1024,7 +1048,7 @@ function drawFX(space) {
     } else if (p.kind === 'ring') {
       const r = lerp(p.r0, p.r1, ease(u));
       ctx.globalAlpha = a; ctx.strokeStyle = p.col; ctx.lineWidth = p.lw || 1.5;
-      ctx.beginPath(); ctx.ellipse(sx, sy, r * 20, r * 20 * SIN, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.ellipse(sx, sy, r * 20 * CAM.z, r * 20 * SIN * CAM.z, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
     }
   }
 }
@@ -1154,7 +1178,7 @@ const animFrame = (anim, t) => Math.floor(t * ANIM_FPS[anim]) % ANIM_N[anim];
 
 // ---------- game state ----------
 const G = {
-  state: 'boot', stateT: 0, t: 0, mode: 1, sel: [null, null], selStep: 0, players: [], cur: 0, holeIdx: 0, hole: null,
+  camFree: false, zoomT: 1, state: 'boot', stateT: 0, t: 0, mode: 1, sel: [null, null, null], selStep: 0, players: [], cur: 0, holeIdx: 0, hole: null,
   weathers: [], drag: null, shake: 0, hold: 0, slow: 1, emote: null, banner: null, paused: false, showHint: true,
   flightT: 0, wait: 0, toast: null, firstShot: true, honor: 0, lastPopT: -9, best: null, card: null, final: null,
   world: null, holes: [], bests: {}, wscroll: 0, scout: false, pan: null, aimPred: null,
@@ -1182,13 +1206,13 @@ function newPlayer(i, ch) {
     g: { x: 0, y: 0, flip: false, walk: null, swing: null, emote: null, fxT: 0 } };
 }
 function startRound() {
-  G.players = [newPlayer(0, G.sel[0])]; if (G.mode === 2) G.players.push(newPlayer(1, G.sel[1]));
+  G.players = []; for (let i = 0; i < G.mode; i++) G.players.push(newPlayer(i, G.sel[i]));
   const W = G.world;
   G.holes = W.mix ? pickMix() : W.holes.slice();
   const all = ['sunny', 'cloudy', 'windy', 'rainy']; G.weathers = [];
   for (let i = 0; i < G.holes.length; i++) { let w; do { w = pick(all); } while (i && w === G.weathers[i - 1]); G.weathers.push(w); }
   G.best = G.bests[W.id] != null ? G.bests[W.id] : null;
-  G.holeIdx = 0; G.honor = 0; G.firstShot = true; G.active = [[], []]; G.mullUsed = [false, false]; G.gift = null;
+  G.holeIdx = 0; G.honor = 0; G.firstShot = true; G.active = G.players.map(() => []); G.mullUsed = G.players.map(() => false); G.gift = null;
   startHole(0);
 }
 function pickMix() {
@@ -1199,19 +1223,20 @@ function pickMix() {
 function startHole(idx) {
   G.holeIdx = idx; G.hole = makeHole(G.holes[idx], G.weathers[idx], idx + 1);
   const h = G.hole; FX.length = 0; POPS.length = 0;
-  Object.assign(IMGI, h.spec.img); G.mapOpen = false; G.mapPt = null; G.scout = false; G.pan = null; G.aimPred = null;
+  Object.assign(IMGI, h.spec.img); G.mapOpen = false; G.mapPt = null; G.scout = false; G.pan = null; G.aimPred = null; CAM.z = 1; G.zoomT = 1; G.camFree = false;
   { const [cx, cy] = camFocus(h.hole[0], h.hole[1], gH(h, h.hole[0], h.hole[1]), 90, 150); CAM.x = cx; CAM.y = cy; clampCam(); }
   G.players.forEach((p, i) => {
-    const off = G.players.length === 2 ? (i === 0 ? -0.3 : 0.3) : 0;
-    p.ball = newBall(h.tee[0] + off, h.tee[1]); p.strokes = 0; p.done = false; p.g.emote = null; p.g.swing = null; p.g.walk = null;
-    placeGolfer(p, true, G.players.length === 2 ? i === 1 : false);
+    p.ball = newBall(h.tee[0], h.tee[1]);          // every player tees off from the very same spot p.strokes = 0; p.done = false; p.g.emote = null; p.g.swing = null; p.g.walk = null;
+    placeGolfer(p, true, i === 1);
     p.club = 0;
   });
   G.cur = G.honor; G.emote = null; G.drag = null; G.banner = null;
   setState('intro'); Snd.ambience(h.weather, h.mph); Snd.music('play'); Snd.whoosh();
 }
-function golferSpot(h, b, preferFlip) {
-  const L = [b.x - 0.95, b.y - 0.02], R = [b.x + 0.95, b.y - 0.02];
+function golferSpot(h, b, preferFlip, slot) {
+  const dx = slot === 2 ? 1.9 : 0.95;
+  const L = [b.x - dx, b.y - 0.02], R = [b.x + dx, b.y - 0.02];
+  if (slot !== undefined) preferFlip = slot === 1;
   const okp = q => { const c = cellAt(h, q[0], q[1]); return c !== '#' && !isHaz(c) && cellAt(h, q[0] - 0.3, q[1]) !== '#' && cellAt(h, q[0] + 0.3, q[1]) !== '#'; };
   const order = preferFlip ? [[R, true], [L, false]] : [[L, false], [R, true]];
   for (const [q, f] of order) if (okp(q)) return [q[0], q[1], f];
@@ -1219,7 +1244,7 @@ function golferSpot(h, b, preferFlip) {
 }
 function placeGolfer(p, instant, preferFlip) {
   const h = G.hole, g = p.g;
-  const [x, y, f] = golferSpot(h, p.ball, preferFlip !== undefined ? preferFlip : g.flip);
+  const [x, y, f] = golferSpot(h, p.ball, preferFlip !== undefined ? preferFlip : g.flip, G.players.length > 1 && p.strokes === 0 ? p.id : undefined);
   if (instant) { g.x = x; g.y = y; g.flip = f; g.walk = null; return; }
   const d = Math.hypot(x - g.x, y - g.y);
   if (d < 0.05) { g.flip = f; return; }
@@ -1236,22 +1261,40 @@ function clampCam() {
   // a little slack past the picture's edge shows open sky, so the ball can still sit mid-screen near the rim
   CAM.x = clamp(CAM.x, Math.min(-50, mx / 2), Math.max(mx + 50, mx / 2)); CAM.y = clamp(CAM.y, -70, Math.max(my + 120, my / 2));
 }
+const ZMIN = 0.55, ZMAX = 1.7;
+const has3D = () => typeof R3 !== 'undefined' && R3.ok;
+const SAFE_TOP = 104, SAFE_BOT = 262;            // the part of the screen clear of the top HUD and the cancel circle: the ball and the landing ring stay inside it
+const camSY = fit => 160 + ((fit ? (SAFE_TOP + SAFE_BOT) / 2 : 168) - 160) / CAM.z;      // unzoomed screen row that lands on the focus point (middle of the safe window while pulling back)
+function zoomBy(f, mx, my) {
+  if (!has3D() || G.state !== 'aim' || G.mapOpen || G.paused) return;
+  const k = CAM.z, k2 = clamp(k * f, ZMIN, ZMAX); if (k2 === k) return;
+  CAM.x += (mx - 90) * (1 / k - 1 / k2); CAM.y += (my - 160) * (1 / k - 1 / k2);      // keep the point under the fingers where it is
+  CAM.z = k2; G.zoomT = k2; if (G.scout) G.camFree = true; clampCam();
+}
 function updateCam(dt) {
   const h = G.hole; if (!h) return;
+  if (!has3D()) { CAM.z = 1; G.zoomT = 1; }
   if (G.state === 'intro') {   // fly from the flag back to the tee
     const u = ease(clamp((G.stateT - 0.25) / 1.9, 0, 1));
     const [ax, ay] = camFocus(h.hole[0], h.hole[1], gH(h, h.hole[0], h.hole[1]), 90, 150), [bx, by] = camFocus(h.tee[0], h.tee[1], 0, 90, 168);
-    CAM.x = lerp(ax, bx, u); CAM.y = lerp(ay, by, u); clampCam(); return;
+    CAM.x = lerp(ax, bx, u); CAM.y = lerp(ay, by, u); CAM.z = 1; clampCam(); return;
   }
-  if (G.scout || G.pan) { clampCam(); return; }
+  if (G.pan || (G.scout && G.camFree && G.state === 'aim')) { clampCam(); return; }
   if (!['aim', 'swing', 'flight', 'settle', 'walk'].includes(G.state)) return;
-  const p = cur(), b = p.ball; let fx = b.x, fy = b.y, fz = b.z + gH(h, b.x, b.y), k = 5;
+  const p = cur(), b = p.ball; let fx = b.x, fy = b.y, fz = b.z + gH(h, b.x, b.y), k = 5, zt = Math.min(CAM.z, 1);
   if (G.state === 'aim') {
+    zt = G.zoomT;
     const pr = G.drag && G.aimPred;
-    if (pr) { fx = (b.x + pr.land[0]) / 2; fy = (b.y + pr.land[1]) / 2; fz = gH(h, fx, fy); k = 7; }
-    else { const dx = h.hole[0] - b.x, dy = h.hole[1] - b.y, d = Math.hypot(dx, dy) || 1, m = Math.min(2.6, d * 0.2); fx += dx / d * m; fy += dy / d * m; }
+    if (pr) {
+      // pulling back: frame the ball AND the landing ring inside the safe window, zooming out when the shot is too long to fit
+      fx = (b.x + pr.land[0]) / 2; fy = (b.y + pr.land[1]) / 2; fz = gH(h, fx, fy); k = 7;
+      const vy = Math.abs(pr.land[1] - b.y) * SIN * 20, vx = Math.abs(pr.land[0] - b.x) * 20;
+      zt = Math.min(zt, vy > 1 ? (SAFE_BOT - SAFE_TOP) / vy : ZMAX, vx > 1 ? 150 / vx : ZMAX);
+    } else { const dx = h.hole[0] - b.x, dy = h.hole[1] - b.y, d = Math.hypot(dx, dy) || 1, m = Math.min(2.6, d * 0.2); fx += dx / d * m; fy += dy / d * m; }
   } else if (G.state === 'flight') k = 9;
-  const [tx, ty] = camFocus(fx, fy, fz, 90, 168), f = Math.min(1, dt * k);
+  const f = Math.min(1, dt * k);
+  CAM.z += (clamp(zt, ZMIN, ZMAX) - CAM.z) * Math.min(1, dt * 8);
+  const [tx, ty] = camFocus(fx, fy, fz, 90, camSY(G.state === 'aim' && !!(G.drag && G.aimPred)));
   CAM.x += (tx - CAM.x) * f; CAM.y += (ty - CAM.y) * f; clampCam();
 }
 
@@ -1270,8 +1313,8 @@ function autoClub(p) {
   p.club = pick;
 }
 function beginAim() {
-  const p = cur(); setState('aim'); G.drag = null; applyMod(p); autoClub(p); G.aimPred = null;
-  if (G.players.length === 2) { Snd.ding(); toast(`P${p.id + 1}  ${p.name}'S TURN`, p.col); }
+  const p = cur(); setState('aim'); G.drag = null; applyMod(p); autoClub(p); G.aimPred = null; G.scout = true; G.camFree = false; G.pan = null; G.zoomT = 1;
+  if (G.players.length > 1) { Snd.ding(); toast(`P${p.id + 1}  ${p.name}'S TURN`, p.col); }
 }
 function toast(text, col) { G.toast = { text, col: col || YEL, t: 0 }; }
 function aimInfo() {
@@ -1284,7 +1327,7 @@ function aimInfo() {
 function startSwing(p, power, dir, dial) {
   const club = p.club;
   const tImp = 0.16 + 0.1 + 0.22 * power;
-  p.g.swing = { t: 0, tImp, launched: false, power, dir, club, dial };
+  p.g.swing = { t: 0, tImp, launched: false, power, dir, club, dial, bx: p.ball.x, by: p.ball.y };
   p.g.walk = null; p.g.emote = null;
   // golfer faces the ball: flip depends on which side
   setState('swing'); Snd.swoosh(power); G.drag = null; G.showHint = false;
@@ -1385,10 +1428,12 @@ function nextTurn() {
   const rem = G.players.filter(q => !q.done);
   if (!rem.length) { showCard(); return; }
   let nx = rem[0];
-  if (rem.length > 1) { // farthest from the hole plays first
-    const dist = q => Math.hypot(G.hole.hole[0] - q.ball.x, G.hole.hole[1] - q.ball.y);
-    nx = dist(rem[0]) >= dist(rem[1]) ? rem[0] : rem[1];
-    if (Math.abs(dist(rem[0]) - dist(rem[1])) < 0.05 && nx === cur()) nx = rem.find(q => q !== cur()) || nx;
+  if (rem.length > 1) { // farthest from the hole plays first; a tie goes to whoever is next in order from the honour
+    const dist = q => Math.hypot(G.hole.hole[0] - q.ball.x, G.hole.hole[1] - q.ball.y), N = G.players.length, far = Math.max(...rem.map(dist));
+    let tied = rem.filter(q => dist(q) >= far - 0.05);
+    if (tied.length > 1 && tied.includes(cur())) tied = tied.filter(q => q !== cur());
+    tied.sort((a, b) => ((a.id - G.honor + N) % N) - ((b.id - G.honor + N) % N));
+    nx = tied[0];
   }
   G.cur = nx.id; placeGolfer(nx, false);
   setState('walk');
@@ -1446,17 +1491,17 @@ function nextHoleOrFinal() {
   G.players.forEach(q => { q.g.emote = null; });
   if (G.holeIdx < G.holes.length - 1) {
     // honour: lowest score last hole plays first
-    if (G.players.length === 2) { const a = G.players[0].scores[G.holeIdx], b = G.players[1].scores[G.holeIdx]; G.honor = a === b ? G.honor : (a < b ? 0 : 1); }
-    if (G.players.length === 2) startGifts(); else startHole(G.holeIdx + 1);
+    if (G.players.length > 1) { const sc = G.players.map(q => q.scores[G.holeIdx]), mn = Math.min(...sc); if (sc[G.honor] !== mn) G.honor = sc.indexOf(mn); }
+    if (G.players.length > 1) startGifts(); else startHole(G.holeIdx + 1);
   } else showFinal();
 }
 function showFinal() {
   const tot = G.players.map(q => q.total), par = G.holes.reduce((a, i) => a + DATA.courses[i].par, 0);
-  let winner = -1;
-  if (G.players.length === 2) winner = tot[0] === tot[1] ? -1 : (tot[0] < tot[1] ? 0 : 1);
+  let winner = -1, winners = [];
+  if (G.players.length > 1) { const mn = Math.min(...tot); winners = tot.map((t, i) => t === mn ? i : -1).filter(i => i >= 0); winner = winners.length === 1 ? winners[0] : -1; }
   let newBest = false;
   if (G.players.length === 1) { if (G.best == null || tot[0] < G.best) { G.best = tot[0]; newBest = true; if (!G.world.mix) { G.bests[G.world.id] = G.best; try { localStorage.setItem(worldKey(G.world), JSON.stringify(G.best)); } catch (e) {} } } }
-  G.final = { tot, par, winner, newBest };
+  G.final = { tot, par, winner, winners, newBest };
   setState('final'); Snd.music('menu');
   const good = winner >= 0 || (G.players.length === 1 && tot[0] <= par + 1);
   if (good) { Snd.eagle(); confettiRain(60); } else Snd.bogey();
@@ -1540,7 +1585,7 @@ window.onPtrDown = (x, y, hitR) => {
   if (G.mapOpen) { if (hitR && hitR.id !== 'mapblock') return; if (hitR) { G.mapDrag = true; mapTap(x, y); } return; }
   if (hitR) return;
   if (G.paused) return;
-  if (G.state === 'aim' && G.scout) { G.pan = { sx: x, sy: y, cx: CAM.x, cy: CAM.y }; }
+  if (G.state === 'aim' && G.scout) { G.pan = { sx: x, sy: y, cx: CAM.x, cy: CAM.y }; G.camFree = true; }
   else if (G.state === 'aim') { G.drag = { sx: x, sy: y, x, y }; G.showHint = false; Snd.tick(); }
   else if (G.state === 'gift') { if (G.gift && G.gift.step === 1 && G.gift.t > 2.1) { Snd.click(); finishGifts(); } }
   else if (G.state === 'banner' && G.banner && G.banner.t > 1.0) endBanner();
@@ -1548,7 +1593,7 @@ window.onPtrDown = (x, y, hitR) => {
   else if (G.state === 'intro' && G.stateT > 0.5) { cur().g.walk = null; beginAim(); }
   else if (G.state === 'title') { Snd.click(); Snd.music('menu'); setState('mode'); }
 };
-window.onPtrMove = (x, y) => { if (G.mapOpen) { if (G.mapDrag) mapTap(x, y); return; } if (G.pan) { CAM.x = G.pan.cx - (x - G.pan.sx); CAM.y = G.pan.cy - (y - G.pan.sy); clampCam(); } else if (G.drag) { G.drag.x = x; G.drag.y = y; } };
+window.onPtrMove = (x, y) => { if (G.mapOpen) { if (G.mapDrag) mapTap(x, y); return; } if (G.pan) { CAM.x = G.pan.cx - (x - G.pan.sx) / CAM.z; CAM.y = G.pan.cy - (y - G.pan.sy) / CAM.z; clampCam(); } else if (G.drag) { G.drag.x = x; G.drag.y = y; } };
 window.onPtrUp = (x, y, hitR) => {
   if (G.pan) { G.pan = null; return; }
   if (G.state === 'aim' && G.drag) {
@@ -1557,6 +1602,9 @@ window.onPtrUp = (x, y, hitR) => {
     if (a && a.power >= 0.07) { const p = cur(); startDial(p, a.power, a.dir); }
   }
 };
+window.onPinchStart = () => { G.pan = null; G.drag = null; G.aimPred = null; G.pinchZ = CAM.z; };
+window.onPinch = (scale, mx, my) => { if (G.pinchZ == null) G.pinchZ = CAM.z; zoomBy(G.pinchZ * scale / CAM.z, mx, my); };
+window.onWheelZoom = (f, mx, my) => zoomBy(f, mx, my);
 function pickClub(i) { if (G.state === 'aim') { cur().club = i; G.drag = null; } }
 
 'use strict';
@@ -1732,7 +1780,7 @@ function drawAim(h, p) {
     const [ex, ey] = pt(pr.land[0], pr.land[1], 0), k = 1 + 0.12 * Math.sin(G.t * 9);
     ctx.strokeStyle = NAVY; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(ex, ey + 1, 6 * k, 3 * k, 0, 0, 6.2832); ctx.stroke();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(ex, ey, 6 * k, 3 * k, 0, 0, 6.2832); ctx.stroke();
-    drawText(Math.round(info.power * 100) + '%  ' + Math.round(pr.carry * YPU) + 'YD', ex, ey - 15, { al: 'c', col: '#fff', ol: NAVY });
+    drawText(Math.round(info.power * 100) + '%  ' + Math.round(pr.carry * YPU) + 'YD', ex, ey < 112 ? ey + 7 : ey - 15, { al: 'c', col: '#fff', ol: NAVY });
   } else {
     // putts have no landing spot: a short fading line shows the direction only
     const Lmax = Math.max(0.8, pr.dist * 0.6); let n = 0, lx = b.x, ly = b.y;
@@ -1904,7 +1952,7 @@ function drawHud() {
   const h = G.hole, p = cur(), C = CLUBS[p.club];
   panel(5, 5, 170, 29);
   drawText(`HOLE ${h.num}/${G.holes.length}  PAR ${h.spec.par}`, 11, 9, { col: NAVY });
-  if (G.players.length === 2) {
+  if (G.players.length > 1) {
     ctx.fillStyle = NAVY; ctx.fillRect(10, 20, 5, 9); ctx.fillStyle = p.col; ctx.fillRect(11, 21, 3, 7);
     drawText(`P${p.id + 1} ${p.name}  STK ${p.strokes}`, 18, 21, { col: '#8a6bb0' });
   } else drawText(`STROKE ${p.strokes}`, 11, 21, { col: '#8a6bb0' });
@@ -1918,14 +1966,14 @@ function drawHud() {
   // buttons under the top panel
   button('pause', 160, 38, 14, 14, '', () => { G.paused = true; }, { fill: '#f0e8d8', icon: icoPause });
   button('snd', 143, 38, 14, 14, '', () => { Snd.setSfx(!Snd.S.sfx); Snd.setMus(Snd.S.sfx); }, { fill: Snd.S.sfx ? MINT : '#d8d0c0', icon: icoSpeaker(Snd.S.sfx) });
-  button('scout', 5, 38, 38, 14, 'SCOUT', () => { G.scout = !G.scout; G.pan = null; G.drag = null; Snd.pop(); }, { fill: G.scout ? MINT : '#f0e8d8' });
+  button('scout', 5, 38, 38, 14, G.scout ? 'HIT' : 'SCOUT', () => { G.scout = !G.scout; G.pan = null; G.drag = null; G.camFree = false; G.aimPred = null; G.zoomT = Math.min(G.zoomT, 1.3); Snd.pop(); }, { fill: G.scout ? PINK : '#f0e8d8' });
   giftChips(p);
   button('map', 46, 38, 30, 14, 'MAP', () => { if (G.state === 'aim') { Snd.pop(); mapOpen(); } }, { fill: '#f0e8d8' });
   if (!(G.drag && G.state === 'aim')) drawHoleHint(h);
   drawCancelZone();
   // bottom bar
   panel(5, 291, 170, 25);
-  if (G.players.length === 2) { ctx.fillStyle = p.col; ctx.fillRect(6, 292, 168, 2); }
+  if (G.players.length > 1) { ctx.fillStyle = p.col; ctx.fillRect(6, 292, 168, 2); }
   CLUBS.forEach((c, i) => {
     const x = 9 + i * 21, sel = i === p.club, y = 294 - (sel ? 2 : 0);
     ctx.fillStyle = NAVY; ctx.fillRect(x, y, 19, 20 + (sel ? 0 : 0));
@@ -1939,7 +1987,7 @@ function drawHud() {
   if (info) {
     const fw = Math.floor((bx1 - bx0 - 2) * info.power);
     for (let x = 0; x < fw; x++) { const t = x / (bx1 - bx0 - 2); ctx.fillStyle = t < 0.5 ? '#5fbf7a' : t < 0.8 ? '#ffe278' : '#ff5c7a'; ctx.fillRect(bx0 + 1 + x, 300, 1, 8); }
-  } else drawText(G.state === 'aim' ? 'PULL BACK' : '', bx0 + 36, 301, { al: 'c', col: '#b8b0c8' });
+  } else drawText(G.state === 'aim' ? (G.scout ? 'PRESS HIT' : 'PULL BACK') : '', bx0 + 36, 301, { al: 'c', col: '#b8b0c8' });
   // club chip: range, lie
   const bl = p.ball, lie = lieAt(h, bl.x, bl.y), cs = p.ranges ? Math.round(p.ranges[p.club] * YPU) : 0;
   const label = p.ranges ? `${C.name} ${C.role}  RNG ${cs}YD` : `${C.name} ${C.role}`;
@@ -2003,7 +2051,7 @@ function drawBanner(dt) {
   const enter = ease(clamp(t / 0.35, 0, 1));
   bigDraw(p.ch, anim, animFrame(anim, Math.max(0, t - 0.1)), 90, cy + hopY + (1 - enter) * 120, 2, false);
   // stats line
-  const nm = G.players.length === 2 ? `P${p.id + 1} ${p.name}` : p.name;
+  const nm = G.players.length > 1 ? `P${p.id + 1} ${p.name}` : p.name;
   panel(90 - 62, 262, 124, 14, CREAM); drawText(`${nm}  ${B.kind === 'pick' ? 'MAXED OUT' : B.score + (B.score === 1 ? ' STROKE' : ' STROKES')}`, 90, 266, { al: 'c', col: NAVY });
   if (t > 1.0) drawText('TAP TO CONTINUE', 90, 292, { al: 'c', col: '#fff', a: 0.55 + 0.45 * Math.sin(t * 6) });
 }
@@ -2017,11 +2065,12 @@ function drawCard(dt) {
   const top = comp ? 10 : 20;
   ctx.fillStyle = PINK; ctx.fillRect(7, top + 1, 166, 15);
   drawText(done ? 'FINAL HOLE DONE!' : `HOLE ${G.holeIdx + 1} DONE!`, 90, top + 5, { al: 'c', col: '#fff', ol: NAVY });
-  const pc = G.players.length, colX = pc === 2 ? [112, 150] : [130];
+  const pc = G.players.length, colX = pc === 3 ? [98, 127, 156] : pc === 2 ? [112, 150] : [130], hw = pc === 3 ? 14 : 17;
   const cy = dense ? 62 : comp ? 68 : 82;
   G.players.forEach((q, i) => {
     miniDraw(q.ch, 'idle', Math.floor(G.t * 2.2 + i) % 2, colX[i], cy, false);
-    drawText(q.name, colX[i], cy + 4, { al: 'c', col: NAVY });
+    if (pc === 3) drawText('P' + (i + 1), colX[i], cy + 4, { al: 'c', col: NAVY });
+    else drawText(q.name, colX[i], cy + 4, { al: 'c', col: NAVY });
     if (pc === 2) drawText('P' + (i + 1), colX[i], cy + 14, { al: 'c', col: '#8a6bb0' });
   });
   const hy = dense ? 79 : comp ? 88 : 100;
@@ -2037,13 +2086,15 @@ function drawCard(dt) {
       if (s === undefined) { drawText('-', cx, y + ro, { al: 'c', col: '#b8b0c8' }); return; }
       const tm = q.terms[r], hit = r === G.holeIdx, pulse = hit ? Math.round(Math.sin(G.t * 8) * 1) : 0;
       if (dense) {
-        ctx.fillStyle = NAVY; ctx.fillRect(cx - 17, y - 2 - pulse, 34, 17 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - 16, y - 1 - pulse, 32, 15 + pulse * 2);
-        drawText(String(s), cx - 10, y + 0, { al: 'c', sc: 2, col: NAVY }); drawText(tm, cx - 2, y + 4, { col: NAVY });
+        ctx.fillStyle = NAVY; ctx.fillRect(cx - hw, y - 2 - pulse, hw * 2, 17 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - hw + 1, y - 1 - pulse, hw * 2 - 2, 15 + pulse * 2);
+        if (pc === 3) drawText(String(s), cx, y + 0, { al: 'c', sc: 2, col: NAVY });       // three players: the box colour tells the term
+        else { drawText(String(s), cx - 10, y + 0, { al: 'c', sc: 2, col: NAVY }); drawText(tm, cx - 2, y + 4, { col: NAVY }); }
       } else if (comp) {
-        ctx.fillStyle = NAVY; ctx.fillRect(cx - 17, y - 2 - pulse, 34, 22 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - 16, y - 1 - pulse, 32, 20 + pulse * 2);
-        drawText(String(s), cx - 10, y + 3, { al: 'c', sc: 2, col: NAVY }); drawText(tm, cx - 2, y + 7, { col: NAVY });
+        ctx.fillStyle = NAVY; ctx.fillRect(cx - hw, y - 2 - pulse, hw * 2, 22 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - hw + 1, y - 1 - pulse, hw * 2 - 2, 20 + pulse * 2);
+        if (pc === 3) drawText(String(s), cx, y + 3, { al: 'c', sc: 2, col: NAVY });
+        else { drawText(String(s), cx - 10, y + 3, { al: 'c', sc: 2, col: NAVY }); drawText(tm, cx - 2, y + 7, { col: NAVY }); }
       } else {
-        ctx.fillStyle = NAVY; ctx.fillRect(cx - 17, y - 1 - pulse, 34, 25 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - 16, y - pulse, 32, 23 + pulse * 2);
+        ctx.fillStyle = NAVY; ctx.fillRect(cx - hw, y - 1 - pulse, hw * 2, 25 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - hw + 1, y - pulse, hw * 2 - 2, 23 + pulse * 2);
         drawText(String(s), cx, y + 2, { al: 'c', sc: 2, col: NAVY }); drawText(tm, cx, y + 16, { al: 'c', col: NAVY });
       }
     });
@@ -2055,9 +2106,9 @@ function drawCard(dt) {
     const d = q.total - par; drawText(String(q.total), colX[i], ty + 2, { al: 'c', sc: 2, col: NAVY });
     drawText(d === 0 ? 'EVEN' : (d > 0 ? '+' : '') + d, colX[i], ty + 18, { al: 'c', col: d < 0 ? '#2f9e6a' : d > 0 ? '#d8506c' : NAVY });
   });
-  if (pc === 2) {
-    const [a, b] = [G.players[0].total, G.players[1].total];
-    const lead = a === b ? 'ALL SQUARE!' : `P${a < b ? 1 : 2} LEADS BY ${Math.abs(a - b)}`;
+  if (pc > 1) {
+    const tt = G.players.map(q => q.total), mn = Math.min(...tt), ld = tt.map((v, i) => v === mn ? i : -1).filter(i => i >= 0), rest = tt.filter(v => v !== mn);
+    const lead = ld.length === pc ? 'ALL SQUARE!' : ld.length === 1 ? `P${ld[0] + 1} LEADS BY ${Math.min(...rest) - mn}` : `${ld.map(i => 'P' + (i + 1)).join(' ')} TIED LEAD`;
     drawText(lead, 90, ty + 32, { al: 'c', col: '#8a6bb0' });
   }
   if (G.card.t > 0.7) drawText(done ? 'TAP FOR RESULTS' : 'TAP FOR NEXT HOLE', 90, dense ? 309 : comp ? 288 : 268, { al: 'c', col: comp ? '#fff' : NAVY, ol: comp ? NAVY : undefined, a: 0.55 + 0.45 * Math.sin(G.t * 6) });
@@ -2072,22 +2123,28 @@ function drawFinal(dt) {
   for (let i = 0; i < 14; i += 2) { const a0 = i / 14 * 6.283, a1 = (i + 1) / 14 * 6.283; ctx.fillStyle = 'rgba(255,226,120,.14)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a0) * 240, Math.sin(a0) * 240); ctx.lineTo(Math.cos(a1) * 240, Math.sin(a1) * 240); ctx.fill(); }
   ctx.restore();
   const spring = 1 + 0.4 * Math.exp(-t * 6) * Math.cos(t * 16);
-  if (P.length === 2) {
+  if (P.length > 1) {
+    const n3 = P.length === 3;
     if (F.winner >= 0) {
-      const w = P[F.winner], l = P[1 - F.winner];
+      const w = P[F.winner], rest = P.map((q, i) => i).filter(i => i !== F.winner).sort((x, y) => F.tot[x] - F.tot[y] || x - y);
       drawText(`P${F.winner + 1} WINS!`, 90, 20, { al: 'c', sc: fitSc(`P${F.winner + 1} WINS!`), col: rainbow(G.t, 0), ol: NAVY, sh: 'rgba(0,0,0,.4)', s: spring });
       drawText(`${w.name} TAKES THE TROPHY`, 90, 56, { al: 'c', col: '#fff', ol: NAVY });
       ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(66, 176, 30, 7, 0, 0, 6.2832); ctx.fill();
       const wa = Math.floor(G.t / 3) % 2 ? 'moon' : 'krump'; bigDraw(w.ch, wa, animFrame(wa, G.t), 66, 174, 2, false);
-      const la = Math.floor(G.t / 3) % 2 ? 'flipoff' : 'facepalm'; ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(130, 176, 28, 4);
-      bigDraw(l.ch, la, animFrame(la, G.t), 146, 190, 1, false);
-      drawText('LOSER', 146, 194, { al: 'c', col: '#fff' });
+      rest.forEach((ri, k) => {
+        const l = P[ri], la = Math.floor(G.t / 3) % 2 ? 'flipoff' : 'facepalm', lx = n3 ? 122 + k * 34 : 146;
+        ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(lx - 16, 176, 28, 4);
+        bigDraw(l.ch, la, animFrame(la, G.t + k * 0.5), lx, 190, 1, false);
+        drawText(n3 ? (k === 0 ? '2ND' : '3RD') : 'LOSER', lx, 194, { al: 'c', col: '#fff' });
+      });
     } else {
-      drawText("IT'S A TIE!", 90, 22, { al: 'c', sc: 3, col: YEL, ol: NAVY, s: spring });
-      P.forEach((q, i) => bigDraw(q.ch, 'krump', animFrame('krump', G.t + i * .4), 52 + i * 76, 150, 1, false));
+      drawText("IT'S A TIE!", 90, 22, { al: 'c', sc: fitSc("IT'S A TIE!"), col: YEL, ol: NAVY, s: spring });
+      const tw = F.winners && F.winners.length ? F.winners : P.map((q, i) => i);
+      tw.forEach((pi, i) => bigDraw(P[pi].ch, 'krump', animFrame('krump', G.t + i * .4), 90 + (i - (tw.length - 1) / 2) * (tw.length === 3 ? 56 : 76), 150, 1, false));
     }
-    panel(14, 214, 152, 34, CREAM);
-    P.forEach((q, i) => { drawText(`P${i + 1} ${q.name}`, 22, 220 + i * 12, { col: NAVY }); const wc = i === F.winner ? '#2f9e6a' : NAVY; drawText(String(q.total), 84, 220 + i * 12, { col: wc }); drawText(q.scores.join('-'), 160, 220 + i * 12, { al: 'r', col: NAVY }); });
+    const rowsH = P.length * 12 + 10, py = 214 - (P.length - 2) * 8;
+    panel(14, py, 152, rowsH, CREAM);
+    P.forEach((q, i) => { const ry = py + 6 + i * 12; drawText(`P${i + 1} ${q.name}`, 22, ry, { col: NAVY }); const wc = (F.winners ? F.winners.includes(i) : i === F.winner) && F.winner >= 0 ? '#2f9e6a' : NAVY; drawText(String(q.total), 84, ry, { col: wc }); if (G.holes.length <= 6) drawText(q.scores.join('-'), 160, ry, { al: 'r', col: NAVY }); });
   } else {
     const q = P[0], d = F.tot[0] - F.par, an = d <= 1 ? (d <= -2 ? 'moon' : 'krump') : (d >= 6 ? 'flipoff' : 'facepalm');
     const title = d <= -3 ? 'LEGEND!' : d <= -1 ? 'UNDER PAR!' : d === 0 ? 'PAR ROUND!' : d <= 3 ? 'NOT BAD!' : 'OOF!';
@@ -2118,6 +2175,12 @@ function drawPause() {
 // ---------- first-shot hint ----------
 function drawHint() {
   if (!(G.state === 'aim' && G.showHint && !G.drag)) return;
+  if (G.scout) {
+    panel(20, 238, 140, 22, CREAM);
+    drawText('PINCH ZOOM  DRAG LOOK', 90, 243, { al: 'c', col: NAVY });
+    drawText('PRESS HIT WHEN READY', 90, 252, { al: 'c', col: '#8a6bb0', a: 0.6 + 0.4 * Math.sin(G.t * 6) });
+    return;
+  }
   const p = cur(), [bx, by] = proj(p.ball.x, p.ball.y, 0.2), t = G.t % 1.6;
   const k = ease(clamp(t / 1.1, 0, 1));
   // little demo finger path pulling back
@@ -2170,7 +2233,7 @@ function drawCancelZone() {
   ctx.strokeStyle = NAVY; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5); ctx.moveTo(x + 5, y - 5); ctx.lineTo(x - 5, y + 5); ctx.stroke();
   ctx.strokeStyle = over ? '#fff' : CREAM; ctx.lineWidth = 2; ctx.stroke();
   ctx.restore();
-  drawText(over ? 'RELEASE TO CANCEL' : (G.players.length === 2 ? `P${cur().id + 1} SHOT  DRAG HERE TO CANCEL` : 'DRAG HERE TO CANCEL'), x, y + r + 5, { al: 'c', col: over ? '#fff' : CREAM, ol: NAVY, a: over ? 1 : 0.7 + 0.3 * pulse });
+  drawText(over ? 'RELEASE TO CANCEL' : (G.players.length > 1 ? `P${cur().id + 1} SHOT  DRAG HERE TO CANCEL` : 'DRAG HERE TO CANCEL'), x, y + r + 5, { al: 'c', col: over ? '#fff' : CREAM, ol: NAVY, a: over ? 1 : 0.7 + 0.3 * pulse });
 }
 
 // ---------- mulligan prompt ----------
@@ -2190,7 +2253,7 @@ function drawMully() {
 
 // 2-player marker over the active golfer (3D mode)
 function drawMarkers3D(h) {
-  if (!(G.players.length === 2 && G.state === 'aim')) return;
+  if (!(G.players.length > 1 && G.state === 'aim')) return;
   const p = cur(), A = SC.play && SC.play.actors, gg = A && A.golfers[p.id]; if (!gg) return;
   const [sx, sy] = proj(gg.x, gg.y, visH(h, gg.x, gg.y) + 2.55), by = sy + Math.sin(G.t * 6) * 2;
   ctx.fillStyle = NAVY; ctx.fillRect(Math.round(sx) - 5, Math.round(by) - 1, 11, 7);
@@ -2257,7 +2320,7 @@ function mapTap(x, y) {
 function mapLook() {      // jump the real camera to the marker
   const h = G.hole; if (!G.mapPt) return;
   const [x, y] = G.mapPt, [cx, cy] = camFocus(x, y, gH(h, x, y), 90, 150);
-  CAM.x = cx; CAM.y = cy; G.scout = true; G.pan = null; clampCam(); mapClose();
+  CAM.x = cx; CAM.y = cy; G.scout = true; G.camFree = true; G.pan = null; clampCam(); mapClose();
 }
 function pickFor(p, d) {
   let pick = p.ranges.indexOf(Math.max(...p.ranges));
@@ -2454,7 +2517,7 @@ function drawDial() {
   button('dialx', 150, PY + 3, 20, 12, 'X', dialCancel, { fill: '#ffb4a0' });
   const u = dialNeedle(D);
   drawText(D.phase === 0 ? 'TAP 1  POWER' : 'TAP 2  DIRECTION', 11, PY + 5, { col: NAVY });
-  drawText(`${C.name}${G.players.length === 2 ? '  P' + (p.id + 1) : ''}${D.phase === 1 ? '  POWER ' + Math.round(D.pwr * 100) + '%' : ''}`, 11, PY + 15, { col: '#8a6bb0' });
+  drawText(`${C.name}${G.players.length > 1 ? '  P' + (p.id + 1) : ''}${D.phase === 1 ? '  POWER ' + Math.round(D.pwr * 100) + '%' : ''}`, 11, PY + 15, { col: '#8a6bb0' });
   // track
   ctx.fillStyle = NAVY; ctx.fillRect(X0 - 1, TY - 1, TW + 2, TH + 2);
   if (D.phase === 0) {
@@ -2528,21 +2591,21 @@ function applyMod(p) {
 }
 
 function startGifts() {
-  const t = G.players.map(q => q.total);
-  const first = t[0] === t[1] ? (Math.random() < 0.5 ? 0 : 1) : (t[0] > t[1] ? 0 : 1);       // whoever is behind picks first
-  G.active = [[], []]; G.mullUsed = [false, false];
+  const N = G.players.length, t = G.players.map(q => q.total), tie = G.players.map(() => Math.random());
+  const order = G.players.map((q, i) => i).sort((a, b) => (t[b] - t[a]) || (tie[a] - tie[b]));       // whoever is furthest behind picks first
+  G.active = G.players.map(() => []); G.mullUsed = G.players.map(() => false);
   const deal = () => { const ids = GIFT_IDS.slice(); for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; } return ids.slice(0, 3); };
-  G.gift = { t: 0, step: 0, order: [first, 1 - first], who: 0, cards: [deal(), deal()], pick: [null, null], result: [], doneT: 0 };
+  G.gift = { t: 0, step: 0, order, who: 0, cards: G.players.map(deal), pick: G.players.map(() => null), result: [], doneT: 0 };
   setState('gift'); Snd.ding();
 }
 function giftPick(slot) {
   const g = G.gift; if (!g || g.step !== 0) return;
-  const pid = g.order[g.who]; g.pick[pid] = slot; Snd.pop();
-  if (g.who === 0) { g.who = 1; g.t = 0; return; }
-  // both have chosen: reveal both together
+  const pid = g.order[g.who], N = g.order.length; g.pick[pid] = slot; Snd.pop();
+  if (g.who < N - 1) { g.who++; g.t = 0; return; }
+  // everyone has chosen: reveal all together. A curse hits the next player round the table (with two players, the opponent).
   g.step = 1; g.t = 0;
-  for (let i = 0; i < 2; i++) {
-    const gid = g.cards[i][g.pick[i]], d = GIFTS[gid], target = d.kind === 'boost' ? i : 1 - i;
+  for (let i = 0; i < N; i++) {
+    const gid = g.cards[i][g.pick[i]], d = GIFTS[gid], target = d.kind === 'boost' ? i : (i + 1) % N;
     g.result[i] = { gid, target }; if (!G.active[target].includes(gid)) G.active[target].push(gid);
   }
 }
@@ -2573,11 +2636,12 @@ function drawGiftFront(x, y, w, h, gid, owner) {
   ctx.fillStyle = CREAM; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
   ctx.fillStyle = d.col; ctx.fillRect(x + 2, y + 2, w - 4, 20);
   drawText(d.kind === 'boost' ? 'BOOST' : 'CURSE', x + w / 2, y + 8, { al: 'c', col: NAVY });
-  ctx.fillStyle = NAVY; ctx.fillRect(x + w / 2 - 12, y + 30, 24, 24); ctx.fillStyle = d.col; ctx.fillRect(x + w / 2 - 11, y + 31, 22, 22);
-  drawText(d.kind === 'boost' ? '+' : '-', x + w / 2, y + 33, { al: 'c', sc: 2, col: NAVY });
+  const cp = h < 90, iy = cp ? 26 : 30, wy = cp ? 53 : 62, ws = cp ? 8 : 9;
+  ctx.fillStyle = NAVY; ctx.fillRect(x + w / 2 - 12, y + iy, 24, 24); ctx.fillStyle = d.col; ctx.fillRect(x + w / 2 - 11, y + iy + 1, 22, 22);
+  drawText(d.kind === 'boost' ? '+' : '-', x + w / 2, y + iy + 3, { al: 'c', sc: 2, col: NAVY });
   const words = d.name.split(' ');
-  words.forEach((wd, i) => drawText(wd, x + w / 2, y + 62 + i * 9, { al: 'c', col: NAVY }));
-  drawText('P' + (owner + 1) + ' DREW', x + w / 2, y + h - 12, { al: 'c', col: '#8a6bb0' });
+  words.forEach((wd, i) => drawText(wd, x + w / 2, y + wy + i * ws, { al: 'c', col: NAVY }));
+  drawText('P' + (owner + 1) + ' DREW', x + w / 2, y + h - (h < 90 ? 10 : 12), { al: 'c', col: '#8a6bb0' });
 }
 
 function drawGift(dt) {
@@ -2600,26 +2664,27 @@ function drawGift(dt) {
     drawText('TAP A CARD', 90, 212, { al: 'c', col: NAVY, a: 0.6 + 0.4 * Math.sin(G.t * 7) });
     // what was picked so far (hidden)
     const done = g.order.slice(0, g.who).map(i => `P${i + 1}`);
-    if (done.length) drawText(`${done.join(' ')} HAS CHOSEN`, 90, 228, { al: 'c', col: '#2f9e6a' });
+    if (done.length) drawText(`${done.join(' ')} ${done.length > 1 ? 'HAVE' : 'HAS'} CHOSEN`, 90, 228, { al: 'c', col: '#2f9e6a' });
   } else {
-    const t = g.t;
-    for (let i = 0; i < 2; i++) {
-      const x = 12 + i * 82, y = 44, w = 74, h = 100, u = clamp((t - 0.35 - i * 0.25) / 0.5, 0, 1), sx = Math.abs(Math.cos(u * Math.PI)), front = u > 0.5;
+    const t = g.t, N = g.result.length, two = N === 2;
+    const cw = two ? 74 : 52, chh = two ? 100 : 84, gap = two ? 82 : 58, x0 = two ? 12 : 8, cy0 = two ? 44 : 40;
+    for (let i = 0; i < N; i++) {
+      const x = x0 + i * gap, y = cy0, w = cw, h = chh, u = clamp((t - 0.35 - i * 0.25) / 0.5, 0, 1), sx = Math.abs(Math.cos(u * Math.PI)), front = u > 0.5;
       ctx.save(); ctx.translate(x + w / 2, 0); ctx.scale(Math.max(0.02, sx), 1); ctx.translate(-(x + w / 2), 0);
       if (front) drawGiftFront(x, y, w, h, g.result[i].gid, i); else drawCardBack(x, y, w, h, false, 0, 'P' + (i + 1));
       ctx.restore();
       if (u > 0.5 && u < 0.56) Snd.tick();
     }
     if (t > 1.25) {
-      let y = 156;
-      for (let i = 0; i < 2; i++) {
+      let y = two ? 156 : 134; const rh = two ? 44 : 36, rs = two ? 50 : 41, l1 = two ? 16 : 13, l2 = two ? 28 : 23;
+      for (let i = 0; i < N; i++) {
         const r = g.result[i], d = GIFTS[r.gid], a = Math.min(1, (t - 1.25 - i * 0.3) * 3);
         if (a <= 0) continue; ctx.globalAlpha = a;
-        ctx.fillStyle = NAVY; ctx.fillRect(10, y, 160, 44); ctx.fillStyle = d.col; ctx.fillRect(11, y + 1, 4, 42); ctx.fillStyle = '#fffaf0'; ctx.fillRect(15, y + 1, 154, 42);
-        drawText(`P${i + 1} DREW ${d.name}`, 20, y + 5, { col: NAVY });
-        drawText(d.desc, 20, y + 16, { col: d.kind === 'boost' ? '#2f9e6a' : '#d8506c' });
-        drawText(r.target === i ? `HELPS P${r.target + 1} NEXT HOLE` : `HITS P${r.target + 1} NEXT HOLE`, 20, y + 28, { col: '#8a6bb0' });
-        ctx.globalAlpha = 1; y += 50;
+        ctx.fillStyle = NAVY; ctx.fillRect(10, y, 160, rh); ctx.fillStyle = d.col; ctx.fillRect(11, y + 1, 4, rh - 2); ctx.fillStyle = '#fffaf0'; ctx.fillRect(15, y + 1, 154, rh - 2);
+        drawText(`P${i + 1} DREW ${d.name}`, 20, y + (two ? 5 : 3), { col: NAVY });
+        drawText(d.desc, 20, y + l1 - (two ? 0 : 1), { col: d.kind === 'boost' ? '#2f9e6a' : '#d8506c' });
+        drawText(r.target === i ? `HELPS P${r.target + 1} NEXT HOLE` : `HITS P${r.target + 1} NEXT HOLE`, 20, y + l2, { col: '#8a6bb0' });
+        ctx.globalAlpha = 1; y += rs;
       }
     }
     if (t > 2.1) drawText('TAP TO TEE OFF!', 90, 266, { al: 'c', sc: 1, col: NAVY, a: 0.6 + 0.4 * Math.sin(G.t * 8) });
@@ -4006,8 +4071,8 @@ function update3DActors(S, h, dt) {
     let anim = 'idle', at = G.t + p.id * 0.7, o = {}, tx = g.x, ty = g.y, tyaw = yawOf(g.flip ? -0.45 : 0.45, -1);
     const isCur = cp === p, aiming = isCur && (G.state === 'aim' || G.state === 'dial') && !g.walk && b.state === 'rest';
     const club = CLUB_IDS[g.swing ? g.swing.club : p.club];
-    const stance = dir => { const fx = Math.sin(dir), fy = -Math.cos(dir), d = club === 'putter' ? 0.62 : 0.78; return [b.x - fx * d - Math.cos(dir) * 0.08, b.y - fy * d - Math.sin(dir) * 0.08, yawOf(fx, fy)]; };
-    if (g.swing) { anim = 'swing'; at = g.swing.t; o = { imp: g.swing.tImp, putt: club === 'putter' }; const st = stance(g.swing.dir); if (!g.swing.launched || at < g.swing.tImp + 0.6) { [tx, ty, tyaw] = st; } }
+    const stance = (dir, bx = b.x, by = b.y) => { const fx = Math.sin(dir), fy = -Math.cos(dir), d = club === 'putter' ? 0.62 : 0.78; return [bx - fx * d - Math.cos(dir) * 0.08, by - fy * d - Math.sin(dir) * 0.08, yawOf(fx, fy)]; };
+    if (g.swing) { anim = 'swing'; at = g.swing.t; o = { imp: g.swing.tImp, putt: club === 'putter' }; const st = stance(g.swing.dir, g.swing.bx, g.swing.by); if (!g.swing.launched || at < g.swing.tImp + 0.6) { [tx, ty, tyaw] = st; } }
     else if (g.emote) { anim = g.emote.anim; at = g.emote.t; }
     else if (g.walk) { anim = 'walk'; const w = g.walk; const dx = w.tx - w.fx, dy = w.ty - w.fy; if (Math.hypot(dx, dy) > 0.05) tyaw = yawOf(dx, dy); }
     else if (aiming) {
@@ -4024,7 +4089,9 @@ function update3DActors(S, h, dt) {
     animChar(ch, anim, at, dt, Object.assign(o, { blendIn: anim === 'swing' && at < 0.05 }));
     // ball
     const bb = ballFor(S, p);
-    const show = b.state !== 'holed';
+    // everyone tees off from the same spot: a waiting player's ball that sits exactly under the active ball stays hidden
+    const cb = cp.ball, stacked = !isCur && cb && cb.state === 'rest' && b.state === 'rest' && Math.hypot(cb.x - b.x, cb.y - b.y) < 0.06;
+    const show = b.state !== 'holed' && !stacked;
     bb.grp.visible = show; bb.sh.visible = show && b.state !== 'sink';
     if (show) {
       let x = b.x, y = b.y, z = b.z, sc = 1;
@@ -4035,7 +4102,7 @@ function update3DActors(S, h, dt) {
       if (b.state === 'dead' && cellAt(h, x, y) !== '#') bb.grp.position.y = gz - Math.min(0.4, b.deadT * 0.6);
       const f = 1 / (1 + Math.max(0, z) * 0.45); bb.sh.position.set(x, gz + 0.01, -y); bb.sh.scale.setScalar(f); bb.sh.material.opacity = 0.38 * f;
     }
-    bb.ring.visible = G.players.length === 2 && b.state === 'rest' && show;
+    bb.ring.visible = G.players.length > 1 && b.state === 'rest' && show;
     if (bb.ring.visible) bb.ring.position.set(b.x, visH(h, b.x, b.y) + 0.02, -b.y);
   }
 }
@@ -4071,7 +4138,7 @@ function draw3DPlay(dt) {
   const S = ensurePlayScene(h);
   R3.t += dt; SHADER_TIME.value = R3.t;
   const shx = G.shake > 0 ? R3.shx = rnd(-1, 1) * G.shake * 0.7 : (R3.shx = 0), shy = G.shake > 0 ? R3.shy = rnd(-1, 1) * G.shake * 0.7 : (R3.shy = 0);
-  syncCam(R3.cam, shx, shy);
+  syncCam(R3.cam, shx, shy, CAM.z);
   const u = S.root.userData;
   if (u.flag) waveFlag(u.flag, R3.t + (h.mph || 0) * 0.02);
   if (u.windmill) u.windmill.rotation.z -= dt * (0.6 + (h.mph || 0) * 0.05);
@@ -4210,10 +4277,11 @@ function drawTitle(dt) {
     panel(26, 252, 128, 22, CREAM);
     drawText('TAP TO START', 90, 259, { al: 'c', sc: 1, col: NAVY });
     for (const s of [-1, 1]) drawText(s < 0 ? '<' : '>', 90 + s * (52 + p * 3), 259, { al: 'c', col: '#ffb020', ol: NAVY });
-    drawText('1-2 PLAYERS  *  ' + DATA.courses.length + ' HOLES', 90, 282, { al: 'c', col: '#fff', ol: NAVY });
+    drawText('1-3 PLAYERS  *  ' + DATA.courses.length + ' HOLES', 90, 282, { al: 'c', col: '#fff', ol: NAVY });
   } else {
-    button('p1', 30, 246, 120, 20, '1 PLAYER', () => { G.mode = 1; G.sel = [null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: YEL });
-    button('p2', 30, 272, 120, 20, '2 PLAYERS', () => { G.mode = 2; G.sel = [null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: MINT });
+    button('p1', 30, 220, 120, 20, '1 PLAYER', () => { G.mode = 1; G.sel = [null, null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: YEL });
+    button('p2', 30, 246, 120, 20, '2 PLAYERS', () => { G.mode = 2; G.sel = [null, null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: MINT });
+    button('p3', 30, 272, 120, 20, '3 PLAYERS', () => { G.mode = 3; G.sel = [null, null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: SKY });
   }
   soundButtons(5, 301);
 }
@@ -4232,19 +4300,19 @@ function starIcon(x, y, r, col = '#ffd23a') {
 function drawSelect(dt) {
   menuBackdrop(dt);
   const step = G.selStep;
-  bannerTitle(G.mode === 2 ? `P${step + 1}: PICK A GOLFER` : 'SELECT YOUR GOLFER', 6, G.mode === 2 ? (step === 0 ? 'PLAYER 1 GOES FIRST' : 'PASS THE PHONE!') : 'TAP ONE TO START');
+  bannerTitle(G.mode > 1 ? `P${step + 1}: PICK A GOLFER` : 'SELECT YOUR GOLFER', 6, G.mode > 1 ? (step === 0 ? 'PLAYER 1 GOES FIRST' : 'PASS THE PHONE!') : 'TAP ONE TO START');
   CHAR_IDS.forEach((c, i) => {
     const cx = 47 + (i % 2) * 86, base = 128 + Math.floor(i / 2) * 128;
-    const taken = G.sel[0] === c && step === 1, bob = taken ? 0 : Math.sin(G.t * 3 + i) * 1.2;
+    const takenBy = G.sel.slice(0, step).indexOf(c), taken = takenBy >= 0, bob = taken ? 0 : Math.sin(G.t * 3 + i) * 1.2;
     const anim = taken ? 'idle' : (Math.floor(G.t / 3 + i * 0.5) % 3 === 0 ? 'krump' : 'idle');
     // soft spotlight
     const gr = ctx.createRadialGradient(cx, base - 30, 4, cx, base - 30, 46); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = gr; ctx.fillRect(cx - 46, base - 80, 92, 92);
     charDraw(c, anim, G.t + i * 0.7, cx, base - 6 + bob, 70, { ped: true, a: taken ? 0.45 : 1, yaw: 0.28 * (i % 2 ? -1 : 1) });
-    button('c' + c, cx - 38, base + 4, 76, 20, CHARS[c].name, () => { if (taken) return; G.sel[step] = c; if (G.mode === 2 && step === 0) { G.selStep = 1; } else { G.wscroll = 0; setState('world'); } },
+    button('c' + c, cx - 38, base + 4, 76, 20, CHARS[c].name, () => { if (taken) return; G.sel[step] = c; if (step < G.mode - 1) { G.selStep = step + 1; } else { G.wscroll = 0; setState('world'); } },
       { fill: taken ? '#cfc8bc' : CHARS[c].col, sc: 1 });
     UI.rects.push({ id: 'c' + c, x: cx - 40, y: base - 88, w: 80, h: 92, fn: UI.rects[UI.rects.length - 1].fn });
-    drawText(taken ? 'P1 PICKED' : TAGS[i], cx, base + 28, { al: 'c', col: '#fff', ol: NAVY });
+    drawText(taken ? `P${takenBy + 1} PICKED` : TAGS[i], cx, base + 28, { al: 'c', col: '#fff', ol: NAVY });
   });
   button('back', 8, 296, 50, 16, 'BACK', () => { setState('mode'); }, { fill: '#e8e0d0' });
   soundButtons(140, 296);
@@ -4273,7 +4341,7 @@ function worldThumb(i) {
 }
 function drawWorld(dt) {
   menuBackdrop(dt);
-  bannerTitle('CHOOSE A WORLD', 4, G.mode === 2 ? '2 PLAYERS - GIFT CARDS ON' : 'FIRST ONE TO THE FLAG');
+  bannerTitle('CHOOSE A WORLD', 4, G.mode > 1 ? `${G.mode} PLAYERS - GIFT CARDS ON` : 'FIRST ONE TO THE FLAG');
   const cw = 56, ch = 62, x0 = 4, top = 36;
   WORLDS.forEach((w, i) => {
     const cx = x0 + (i % 3) * (cw + 2), cy = top + Math.floor(i / 3) * (ch + 2);

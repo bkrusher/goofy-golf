@@ -292,8 +292,8 @@ function update3DActors(S, h, dt) {
     let anim = 'idle', at = G.t + p.id * 0.7, o = {}, tx = g.x, ty = g.y, tyaw = yawOf(g.flip ? -0.45 : 0.45, -1);
     const isCur = cp === p, aiming = isCur && (G.state === 'aim' || G.state === 'dial') && !g.walk && b.state === 'rest';
     const club = CLUB_IDS[g.swing ? g.swing.club : p.club];
-    const stance = dir => { const fx = Math.sin(dir), fy = -Math.cos(dir), d = club === 'putter' ? 0.62 : 0.78; return [b.x - fx * d - Math.cos(dir) * 0.08, b.y - fy * d - Math.sin(dir) * 0.08, yawOf(fx, fy)]; };
-    if (g.swing) { anim = 'swing'; at = g.swing.t; o = { imp: g.swing.tImp, putt: club === 'putter' }; const st = stance(g.swing.dir); if (!g.swing.launched || at < g.swing.tImp + 0.6) { [tx, ty, tyaw] = st; } }
+    const stance = (dir, bx = b.x, by = b.y) => { const fx = Math.sin(dir), fy = -Math.cos(dir), d = club === 'putter' ? 0.62 : 0.78; return [bx - fx * d - Math.cos(dir) * 0.08, by - fy * d - Math.sin(dir) * 0.08, yawOf(fx, fy)]; };
+    if (g.swing) { anim = 'swing'; at = g.swing.t; o = { imp: g.swing.tImp, putt: club === 'putter' }; const st = stance(g.swing.dir, g.swing.bx, g.swing.by); if (!g.swing.launched || at < g.swing.tImp + 0.6) { [tx, ty, tyaw] = st; } }
     else if (g.emote) { anim = g.emote.anim; at = g.emote.t; }
     else if (g.walk) { anim = 'walk'; const w = g.walk; const dx = w.tx - w.fx, dy = w.ty - w.fy; if (Math.hypot(dx, dy) > 0.05) tyaw = yawOf(dx, dy); }
     else if (aiming) {
@@ -310,7 +310,9 @@ function update3DActors(S, h, dt) {
     animChar(ch, anim, at, dt, Object.assign(o, { blendIn: anim === 'swing' && at < 0.05 }));
     // ball
     const bb = ballFor(S, p);
-    const show = b.state !== 'holed';
+    // everyone tees off from the same spot: a waiting player's ball that sits exactly under the active ball stays hidden
+    const cb = cp.ball, stacked = !isCur && cb && cb.state === 'rest' && b.state === 'rest' && Math.hypot(cb.x - b.x, cb.y - b.y) < 0.06;
+    const show = b.state !== 'holed' && !stacked;
     bb.grp.visible = show; bb.sh.visible = show && b.state !== 'sink';
     if (show) {
       let x = b.x, y = b.y, z = b.z, sc = 1;
@@ -321,7 +323,7 @@ function update3DActors(S, h, dt) {
       if (b.state === 'dead' && cellAt(h, x, y) !== '#') bb.grp.position.y = gz - Math.min(0.4, b.deadT * 0.6);
       const f = 1 / (1 + Math.max(0, z) * 0.45); bb.sh.position.set(x, gz + 0.01, -y); bb.sh.scale.setScalar(f); bb.sh.material.opacity = 0.38 * f;
     }
-    bb.ring.visible = G.players.length === 2 && b.state === 'rest' && show;
+    bb.ring.visible = G.players.length > 1 && b.state === 'rest' && show;
     if (bb.ring.visible) bb.ring.position.set(b.x, visH(h, b.x, b.y) + 0.02, -b.y);
   }
 }

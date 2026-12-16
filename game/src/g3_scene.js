@@ -29,7 +29,7 @@ function draw3DPlay(dt) {
   const S = ensurePlayScene(h);
   R3.t += dt; SHADER_TIME.value = R3.t;
   const shx = G.shake > 0 ? R3.shx = rnd(-1, 1) * G.shake * 0.7 : (R3.shx = 0), shy = G.shake > 0 ? R3.shy = rnd(-1, 1) * G.shake * 0.7 : (R3.shy = 0);
-  syncCam(R3.cam, shx, shy);
+  syncCam(R3.cam, shx, shy, CAM.z);
   const u = S.root.userData;
   if (u.flag) waveFlag(u.flag, R3.t + (h.mph || 0) * 0.02);
   if (u.windmill) u.windmill.rotation.z -= dt * (0.6 + (h.mph || 0) * 0.05);

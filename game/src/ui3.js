@@ -127,10 +127,11 @@ function drawTitle(dt) {
     panel(26, 252, 128, 22, CREAM);
     drawText('TAP TO START', 90, 259, { al: 'c', sc: 1, col: NAVY });
     for (const s of [-1, 1]) drawText(s < 0 ? '<' : '>', 90 + s * (52 + p * 3), 259, { al: 'c', col: '#ffb020', ol: NAVY });
-    drawText('1-2 PLAYERS  *  ' + DATA.courses.length + ' HOLES', 90, 282, { al: 'c', col: '#fff', ol: NAVY });
+    drawText('1-3 PLAYERS  *  ' + DATA.courses.length + ' HOLES', 90, 282, { al: 'c', col: '#fff', ol: NAVY });
   } else {
-    button('p1', 30, 246, 120, 20, '1 PLAYER', () => { G.mode = 1; G.sel = [null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: YEL });
-    button('p2', 30, 272, 120, 20, '2 PLAYERS', () => { G.mode = 2; G.sel = [null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: MINT });
+    button('p1', 30, 220, 120, 20, '1 PLAYER', () => { G.mode = 1; G.sel = [null, null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: YEL });
+    button('p2', 30, 246, 120, 20, '2 PLAYERS', () => { G.mode = 2; G.sel = [null, null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: MINT });
+    button('p3', 30, 272, 120, 20, '3 PLAYERS', () => { G.mode = 3; G.sel = [null, null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: SKY });
   }
   soundButtons(5, 301);
 }
@@ -149,19 +150,19 @@ function starIcon(x, y, r, col = '#ffd23a') {
 function drawSelect(dt) {
   menuBackdrop(dt);
   const step = G.selStep;
-  bannerTitle(G.mode === 2 ? `P${step + 1}: PICK A GOLFER` : 'SELECT YOUR GOLFER', 6, G.mode === 2 ? (step === 0 ? 'PLAYER 1 GOES FIRST' : 'PASS THE PHONE!') : 'TAP ONE TO START');
+  bannerTitle(G.mode > 1 ? `P${step + 1}: PICK A GOLFER` : 'SELECT YOUR GOLFER', 6, G.mode > 1 ? (step === 0 ? 'PLAYER 1 GOES FIRST' : 'PASS THE PHONE!') : 'TAP ONE TO START');
   CHAR_IDS.forEach((c, i) => {
     const cx = 47 + (i % 2) * 86, base = 128 + Math.floor(i / 2) * 128;
-    const taken = G.sel[0] === c && step === 1, bob = taken ? 0 : Math.sin(G.t * 3 + i) * 1.2;
+    const takenBy = G.sel.slice(0, step).indexOf(c), taken = takenBy >= 0, bob = taken ? 0 : Math.sin(G.t * 3 + i) * 1.2;
     const anim = taken ? 'idle' : (Math.floor(G.t / 3 + i * 0.5) % 3 === 0 ? 'krump' : 'idle');
     // soft spotlight
     const gr = ctx.createRadialGradient(cx, base - 30, 4, cx, base - 30, 46); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = gr; ctx.fillRect(cx - 46, base - 80, 92, 92);
     charDraw(c, anim, G.t + i * 0.7, cx, base - 6 + bob, 70, { ped: true, a: taken ? 0.45 : 1, yaw: 0.28 * (i % 2 ? -1 : 1) });
-    button('c' + c, cx - 38, base + 4, 76, 20, CHARS[c].name, () => { if (taken) return; G.sel[step] = c; if (G.mode === 2 && step === 0) { G.selStep = 1; } else { G.wscroll = 0; setState('world'); } },
+    button('c' + c, cx - 38, base + 4, 76, 20, CHARS[c].name, () => { if (taken) return; G.sel[step] = c; if (step < G.mode - 1) { G.selStep = step + 1; } else { G.wscroll = 0; setState('world'); } },
       { fill: taken ? '#cfc8bc' : CHARS[c].col, sc: 1 });
     UI.rects.push({ id: 'c' + c, x: cx - 40, y: base - 88, w: 80, h: 92, fn: UI.rects[UI.rects.length - 1].fn });
-    drawText(taken ? 'P1 PICKED' : TAGS[i], cx, base + 28, { al: 'c', col: '#fff', ol: NAVY });
+    drawText(taken ? `P${takenBy + 1} PICKED` : TAGS[i], cx, base + 28, { al: 'c', col: '#fff', ol: NAVY });
   });
   button('back', 8, 296, 50, 16, 'BACK', () => { setState('mode'); }, { fill: '#e8e0d0' });
   soundButtons(140, 296);
@@ -190,7 +191,7 @@ function worldThumb(i) {
 }
 function drawWorld(dt) {
   menuBackdrop(dt);
-  bannerTitle('CHOOSE A WORLD', 4, G.mode === 2 ? '2 PLAYERS - GIFT CARDS ON' : 'FIRST ONE TO THE FLAG');
+  bannerTitle('CHOOSE A WORLD', 4, G.mode > 1 ? `${G.mode} PLAYERS - GIFT CARDS ON` : 'FIRST ONE TO THE FLAG');
   const cw = 56, ch = 62, x0 = 4, top = 36;
   WORLDS.forEach((w, i) => {
     const cx = x0 + (i % 3) * (cw + 2), cy = top + Math.floor(i / 3) * (ch + 2);
