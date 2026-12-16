@@ -129,9 +129,9 @@ function drawTitle(dt) {
     for (const s of [-1, 1]) drawText(s < 0 ? '<' : '>', 90 + s * (52 + p * 3), 259, { al: 'c', col: '#ffb020', ol: NAVY });
     drawText('1-3 PLAYERS  *  ' + DATA.courses.length + ' HOLES', 90, 282, { al: 'c', col: '#fff', ol: NAVY });
   } else {
-    button('p1', 30, 220, 120, 20, '1 PLAYER', () => { G.mode = 1; G.sel = [null, null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: YEL });
-    button('p2', 30, 246, 120, 20, '2 PLAYERS', () => { G.mode = 2; G.sel = [null, null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: MINT });
-    button('p3', 30, 272, 120, 20, '3 PLAYERS', () => { G.mode = 3; G.sel = [null, null, null]; G.selStep = 0; setState('select'); }, { sc: 2, fill: SKY });
+    button('p1', 30, 220, 120, 20, '1 PLAYER', () => { G.mode = 1; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: YEL });
+    button('p2', 30, 246, 120, 20, '2 PLAYERS', () => { G.mode = 2; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: MINT });
+    button('p3', 30, 272, 120, 20, '3 PLAYERS', () => { G.mode = 3; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: SKY });
   }
   soundButtons(5, 301);
 }
@@ -147,7 +147,25 @@ function starIcon(x, y, r, col = '#ffd23a') {
   ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath();
   ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = NAVY; ctx.lineWidth = 0.8; ctx.stroke();
 }
+// ---------- archetype select: shown after each player picks a golfer ----------
+function drawArch(dt) {
+  menuBackdrop(dt);
+  const step = G.selStep, who = CHARS[G.sel[step]].name;
+  bannerTitle(G.mode > 1 ? `P${step + 1}: PICK AN ARCHETYPE` : 'PICK AN ARCHETYPE', 6, `${who}'S PLAY STYLE`);
+  ARCH_IDS.forEach((id, i) => {
+    const A = ARCH[id], x = 10, y = 38 + i * 61, w = 160, h = 58;
+    button('a' + id, x, y, w, h, '', () => {
+      G.archSel[step] = id;
+      if (step < G.mode - 1) { G.selStep = step + 1; G.selPhase = 'golfer'; } else { G.wscroll = 0; setState('world'); }
+    }, { fill: A.fill, dark: 'rgba(43,45,66,.08)' });
+    drawText(A.name, x + 8, y + 6, { col: NAVY });
+    A.lines.forEach((ln, k) => drawText(ln, x + 8, y + 17 + k * 9, { col: ln[0] === '+' ? '#1f7a4d' : ln[0] === '-' ? '#c23a58' : '#5a5470' }));
+  });
+  button('back', 8, 296, 50, 16, 'BACK', () => { G.selPhase = 'golfer'; }, { fill: '#e8e0d0' });
+  soundButtons(140, 296);
+}
 function drawSelect(dt) {
+  if (G.selPhase === 'arch') { drawArch(dt); return; }
   menuBackdrop(dt);
   const step = G.selStep;
   bannerTitle(G.mode > 1 ? `P${step + 1}: PICK A GOLFER` : 'SELECT YOUR GOLFER', 6, G.mode > 1 ? (step === 0 ? 'PLAYER 1 GOES FIRST' : 'PASS THE PHONE!') : 'TAP ONE TO START');
@@ -159,12 +177,12 @@ function drawSelect(dt) {
     const gr = ctx.createRadialGradient(cx, base - 30, 4, cx, base - 30, 46); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = gr; ctx.fillRect(cx - 46, base - 80, 92, 92);
     charDraw(c, anim, G.t + i * 0.7, cx, base - 6 + bob, 70, { ped: true, a: taken ? 0.45 : 1, yaw: 0.28 * (i % 2 ? -1 : 1) });
-    button('c' + c, cx - 38, base + 4, 76, 20, CHARS[c].name, () => { if (taken) return; G.sel[step] = c; if (step < G.mode - 1) { G.selStep = step + 1; } else { G.wscroll = 0; setState('world'); } },
+    button('c' + c, cx - 38, base + 4, 76, 20, CHARS[c].name, () => { if (taken) return; G.sel[step] = c; G.selPhase = 'arch'; },
       { fill: taken ? '#cfc8bc' : CHARS[c].col, sc: 1 });
     UI.rects.push({ id: 'c' + c, x: cx - 40, y: base - 88, w: 80, h: 92, fn: UI.rects[UI.rects.length - 1].fn });
     drawText(taken ? `P${takenBy + 1} PICKED` : TAGS[i], cx, base + 28, { al: 'c', col: '#fff', ol: NAVY });
   });
-  button('back', 8, 296, 50, 16, 'BACK', () => { setState('mode'); }, { fill: '#e8e0d0' });
+  button('back', 8, 296, 50, 16, 'BACK', () => { if (step === 0) setState('mode'); else { G.selStep = step - 1; G.selPhase = 'arch'; } }, { fill: '#e8e0d0' });
   soundButtons(140, 296);
 }
 
@@ -214,7 +232,7 @@ function drawWorld(dt) {
     drawText(l1, cx + cw / 2, cy + 41, { al: 'c', col: NAVY }); if (l2) drawText(l2, cx + cw / 2, cy + 50, { al: 'c', col: NAVY });
     if (best != null) { panel(cx + cw - 22, cy + 1, 22, 10, '#9fe8b0'); drawText(String(best), cx + cw - 11, cy + 3, { al: 'c', col: NAVY }); }
   });
-  button('back', 8, 296, 50, 16, 'BACK', () => { G.selStep = 0; setState('select'); }, { fill: '#e8e0d0' });
+  button('back', 8, 296, 50, 16, 'BACK', () => { G.selStep = 0; G.selPhase = 'golfer'; setState('select'); }, { fill: '#e8e0d0' });
   soundButtons(140, 296);
 }
 

@@ -498,9 +498,9 @@ function tufts(h, pal, P) {        // little grass blades in the rough (visual o
 // ---------- cup, flag, tee ----------
 function cupFlag(h, pal) {
   const g = new T3.Group(), [x, y] = h.hole, z = visH(h, x, y);
-  const disc = new T3.Mesh(new T3.CircleGeometry(0.31, 28), new T3.MeshBasicMaterial({ color: C3('#1b1c2c'), polygonOffset: true, polygonOffsetFactor: -4 }));
+  const disc = new T3.Mesh(new T3.CircleGeometry(0.21, 28), new T3.MeshBasicMaterial({ color: C3('#1b1c2c'), polygonOffset: true, polygonOffsetFactor: -4 }));
   disc.rotation.x = -Math.PI / 2; disc.position.set(x, z + 0.012, -y); g.add(disc);
-  const rim = new T3.Mesh(new T3.RingGeometry(0.31, 0.37, 28), new T3.MeshLambertMaterial({ color: C3('#f6f6ee'), polygonOffset: true, polygonOffsetFactor: -4 }));
+  const rim = new T3.Mesh(new T3.RingGeometry(0.21, 0.25, 28), new T3.MeshLambertMaterial({ color: C3('#f6f6ee'), polygonOffset: true, polygonOffsetFactor: -4 }));
   rim.rotation.x = -Math.PI / 2; rim.position.set(x, z + 0.014, -y); rim.receiveShadow = true; g.add(rim);
   const pole = new T3.Group(); pole.position.set(x, z, -y);
   const pm = new T3.Mesh(GEO.cyl(0.04, 0.04, 2.0, 8), std('#ffffff')); pm.position.y = 1.0; pm.castShadow = true; withOutline(pm, 0.022); pole.add(pm);

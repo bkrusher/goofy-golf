@@ -24,6 +24,20 @@ const GIFTS = {
 };
 const GIFT_IDS = Object.keys(GIFTS);
 
+// ---------- archetypes: a passive style picked after the golfer. dist/err are per club [driver, iron, wedge, putter] ----------
+const ARCH = {
+  balanced: { name: 'BALANCED', fill: '#e8e0d0', dist: [1, 1, 1, 1], err: [1, 1, 1, 1], roll: 1, zd: 1, pslow: 1, pzone: 1, pzd: 1,
+    lines: ['THE ALL ROUNDER', 'NO BOOSTS', 'NO PENALTIES'] },
+  power: { name: 'POWER HITTER', fill: '#ffb4a0', dist: [1.12, 1.12, 1, 1], err: [1.2, 1.2, 1.2, 1], roll: 1.15, zd: 0.75, pslow: 1, pzone: 1, pzd: 1,
+    lines: ['+ 12% DRIVER + IRON YDS', '+ 15% MORE BALL ROLL', '- 25% STRAIGHT ZONE', '- 20% ACCURACY'] },
+  sniper: { name: 'SNIPER', fill: '#9fe0ff', dist: [0.92, 0.92, 1, 1], err: [0.7, 0.7, 0.7, 1], roll: 1, zd: 1.4, pslow: 1, pzone: 1, pzd: 1,
+    lines: ['+ 40% STRAIGHT ZONE', '+ 30% ACCURACY', '- 8% DRIVER + IRON YDS'] },
+  short: { name: 'SHORT GAME PRO', fill: '#b8f08a', dist: [0.9, 1, 1, 1], err: [1, 1, 0.6, 1], roll: 1, zd: 1, pslow: 1.25, pzone: 1.5, pzd: 1.3,
+    lines: ['+ SLOWER WIDER PUTT DIAL', '+ 40% WEDGE ACCURACY', '- 10% DRIVER YARDS'] },
+};
+const ARCH_IDS = ['balanced', 'power', 'sniper', 'short'];
+const archOf = p => (p && ARCH[p.arch]) || ARCH.balanced;
+
 const activeGifts = p => (G.active && G.active[p.id]) || [];
 // push the current player's gift effects into the physics
 function applyMod(p) {
@@ -34,7 +48,7 @@ function applyMod(p) {
   MOD.cup = has('magnet') ? 1.8 : has('tiny') ? 0.7 : 1;
   MOD.cupR = has('magnet') ? 1.3 : has('tiny') ? 0.7 : 1;
   MOD.lie = has('sandy') ? 0 : has('sticky') ? 2 : 1;
-  MOD.roll = has('roll') ? 1.4 : 1;
+  const A = archOf(p); MOD.ad = A.dist; MOD.aerr = A.err; MOD.roll = (has('roll') ? 1.4 : 1) * A.roll;
   MOD.green = has('slick') ? 0.77 : 1;
 }
 

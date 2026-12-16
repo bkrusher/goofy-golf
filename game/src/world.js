@@ -35,7 +35,7 @@ const isHaz = c => c === '~' || c === 'l';
 const BR = 0.2;            // ball radius
 const maxStrokes = par => Math.max(8, par + 4);
 // gift modifiers for the player who is about to swing (set by the game before each turn)
-let MOD = { dist: 1, boostD: 1, boostI: 1, wind: 1, cup: 1, cupR: 1, lie: 1, roll: 1, green: 1 };
+let MOD = { ad: [1, 1, 1, 1], aerr: [1, 1, 1, 1], dist: 1, boostD: 1, boostI: 1, wind: 1, cup: 1, cupR: 1, lie: 1, roll: 1, green: 1 };
 let PRED = false;          // true while previewing a shot: no events, no obstacles
 
 function cellAt(h, x, y) {
@@ -497,7 +497,7 @@ function sinkBall(h, b, byAir) {
 function launchVel(h, b, clubIdx, power, dir) {      // velocity of a shot from where the ball lies now
   const C = CLUBS[clubIdx], lie = lieAt(h, b.x, b.y), pwm = lie.pw[clubIdx];
   if (C.air) {
-    const dm = MOD.dist * (clubIdx === 0 ? MOD.boostD : clubIdx === 1 ? MOD.boostI : 1), v = C.vmax * Math.sqrt(dm * clamp(power * pwm, 0.002, 1.2)), th = C.loft * Math.PI / 180;
+    const dm = MOD.dist * MOD.ad[clubIdx] * (clubIdx === 0 ? MOD.boostD : clubIdx === 1 ? MOD.boostI : 1), v = C.vmax * Math.sqrt(dm * clamp(power * pwm, 0.002, 1.2)), th = C.loft * Math.PI / 180;
     return { vx: Math.cos(dir) * v * Math.cos(th), vy: Math.sin(dir) * v * Math.cos(th), vz: v * Math.sin(th) };
   }
   const sp = C.speed * power * pwm;
@@ -523,7 +523,7 @@ function predictShot(h, p, clubIdx, power, dir) {
 // a long club feathered at low power is harder to control than a short club swung properly: spread grows as power drops
 function shotErr(h, b, clubIdx, power) {
   const C = CLUBS[clubIdx], p = clamp(power, 0, 1);      // the harder the swing, the wider the miss (never wild)
-  return C.err * (0.35 + 0.65 * p * p) * lieAt(h, b.x, b.y).er[clubIdx];
+  return C.err * (0.35 + 0.65 * p * p) * lieAt(h, b.x, b.y).er[clubIdx] * MOD.aerr[clubIdx];
 }
 function launchBall(h, p, clubIdx, power, dir, dial) {
   const b = p.ball, C = CLUBS[clubIdx];

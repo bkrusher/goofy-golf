@@ -7,7 +7,7 @@ function startDial(p, power, dir) {
   const h = G.hole, b = p.ball, ci = p.club, lie = lieAt(h, b.x, b.y), isP = ci === 3;
   const gf = activeGifts(p), jit = gf.includes('jitter') ? 1.6 : 1, has = k => gf.includes(k);
   const FAST = 1.2;             // every needle sweeps 20% faster than before
-  const zoneMul = (has('power') ? 2.4 : 1) * (has('shaky') ? 0.35 : 1), zdMul = (has('steady') ? 2 : 1) * (has('wobble') ? 0.4 : 1);
+  const A = archOf(p), zoneMul = (has('power') ? 2.4 : 1) * (has('shaky') ? 0.35 : 1), zdMul = (has('steady') ? 2 : 1) * (has('wobble') ? 0.4 : 1) * A.zd;
   let T0, T1, zonePw, zd, maxMiss, cap = 1, yd = 0;
   if (!isP) {
     T0 = 0.95 / (jit * FAST); T1 = [0.82, 0.92, 1.0][ci] * (1.12 - 0.3 * power) / (jit * FAST);
@@ -20,9 +20,9 @@ function startDial(p, power, dir) {
     yd = predictShot(h, p, 3, power, dir).dist * YPU;
     const f = clamp((yd - 4) / 34, 0, 1), silk = has('silk');
     cap = clamp(power * 1.7 + 0.12, 0.3, 1);        // the power track only spans a little past what you want, so short putts are forgiving
-    T0 = lerp(1.05, 0.6, f) * (silk ? 1.4 : 1) / jit; T1 = lerp(1.0, 0.58, f) * (silk ? 1.4 : 1) / jit;
-    zonePw = lerp(0.085, 0.026, f) * zoneMul * (silk ? 2 : 1);
-    zd = lerp(0.17, 0.05, f) * zdMul * (silk ? 1.6 : 1);
+    T0 = lerp(1.05, 0.6, f) * (silk ? 1.4 : 1) * A.pslow / jit; T1 = lerp(1.0, 0.58, f) * (silk ? 1.4 : 1) * A.pslow / jit;
+    zonePw = lerp(0.085, 0.026, f) * zoneMul * (silk ? 2 : 1) * A.pzone;
+    zd = lerp(0.17, 0.05, f) * zdMul * (silk ? 1.6 : 1) * A.pzd / A.zd;
     maxMiss = lerp(2.4, 12, f) * (silk ? 0.5 : 1);
   }
   G.dial = {
