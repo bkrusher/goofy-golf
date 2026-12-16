@@ -72,7 +72,7 @@ function startHole(idx) {
   Object.assign(IMGI, h.spec.img); G.mapOpen = false; G.mapPt = null; G.scout = false; G.pan = null; G.aimPred = null; CAM.z = 1; G.zoomT = 1; G.camFree = false;
   { const [cx, cy] = camFocus(h.hole[0], h.hole[1], gH(h, h.hole[0], h.hole[1]), 90, 150); CAM.x = cx; CAM.y = cy; clampCam(); }
   G.players.forEach((p, i) => {
-    p.ball = newBall(h.tee[0], h.tee[1]);          // every player tees off from the very same spot p.strokes = 0; p.done = false; p.g.emote = null; p.g.swing = null; p.g.walk = null;
+    p.ball = newBall(h.tee[0], h.tee[1]); p.strokes = 0; p.done = false; p.g.emote = null; p.g.swing = null; p.g.walk = null;     // every player tees off from the very same spot
     placeGolfer(p, true, i === 1);
     p.club = 0;
   });

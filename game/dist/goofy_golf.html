@@ -1226,7 +1226,7 @@ function startHole(idx) {
   Object.assign(IMGI, h.spec.img); G.mapOpen = false; G.mapPt = null; G.scout = false; G.pan = null; G.aimPred = null; CAM.z = 1; G.zoomT = 1; G.camFree = false;
   { const [cx, cy] = camFocus(h.hole[0], h.hole[1], gH(h, h.hole[0], h.hole[1]), 90, 150); CAM.x = cx; CAM.y = cy; clampCam(); }
   G.players.forEach((p, i) => {
-    p.ball = newBall(h.tee[0], h.tee[1]);          // every player tees off from the very same spot p.strokes = 0; p.done = false; p.g.emote = null; p.g.swing = null; p.g.walk = null;
+    p.ball = newBall(h.tee[0], h.tee[1]); p.strokes = 0; p.done = false; p.g.emote = null; p.g.swing = null; p.g.walk = null;     // every player tees off from the very same spot
     placeGolfer(p, true, i === 1);
     p.club = 0;
   });
@@ -2602,11 +2602,11 @@ function giftPick(slot) {
   const g = G.gift; if (!g || g.step !== 0) return;
   const pid = g.order[g.who], N = g.order.length; g.pick[pid] = slot; Snd.pop();
   if (g.who < N - 1) { g.who++; g.t = 0; return; }
-  // everyone has chosen: reveal all together. A curse hits the next player round the table (with two players, the opponent).
+  // everyone has chosen: reveal all together. A boost helps whoever drew it; a curse hits every other player.
   g.step = 1; g.t = 0;
   for (let i = 0; i < N; i++) {
-    const gid = g.cards[i][g.pick[i]], d = GIFTS[gid], target = d.kind === 'boost' ? i : (i + 1) % N;
-    g.result[i] = { gid, target }; if (!G.active[target].includes(gid)) G.active[target].push(gid);
+    const gid = g.cards[i][g.pick[i]], d = GIFTS[gid], targets = d.kind === 'boost' ? [i] : G.players.map((q, k) => k).filter(k => k !== i);
+    g.result[i] = { gid, target: targets[0], targets }; for (const t of targets) if (!G.active[t].includes(gid)) G.active[t].push(gid);
   }
 }
 function finishGifts() { G.gift = null; startHole(G.holeIdx + 1); }
@@ -2683,7 +2683,7 @@ function drawGift(dt) {
         ctx.fillStyle = NAVY; ctx.fillRect(10, y, 160, rh); ctx.fillStyle = d.col; ctx.fillRect(11, y + 1, 4, rh - 2); ctx.fillStyle = '#fffaf0'; ctx.fillRect(15, y + 1, 154, rh - 2);
         drawText(`P${i + 1} DREW ${d.name}`, 20, y + (two ? 5 : 3), { col: NAVY });
         drawText(d.desc, 20, y + l1 - (two ? 0 : 1), { col: d.kind === 'boost' ? '#2f9e6a' : '#d8506c' });
-        drawText(r.target === i ? `HELPS P${r.target + 1} NEXT HOLE` : `HITS P${r.target + 1} NEXT HOLE`, 20, y + l2, { col: '#8a6bb0' });
+        drawText(d.kind === 'boost' ? `HELPS P${i + 1} NEXT HOLE` : `HITS ${r.targets.map(k => 'P' + (k + 1)).join(' AND ')} NEXT HOLE`, 20, y + l2, { col: '#8a6bb0' });
         ctx.globalAlpha = 1; y += rs;
       }
     }
