@@ -28,7 +28,7 @@ const LIE = {
 };
 const LIE_DEF = { pw: [1, 1, 1, 1], er: [1, 1, 1, 1], label: '' };
 const lieAt = (h, x, y) => {      // gifts scale the lie penalties: MOD.lie 0 = none, 1 = normal, 2 = double
-  const L = LIE[cellAt(h, x, y)]; if (!L) return LIE_DEF; if (MOD.lie === 1) return L;
+  const L = LIE[physCell(h, x, y)]; if (!L) return LIE_DEF; if (MOD.lie === 1) return L;
   return { label: L.label, pw: L.pw.map(v => clamp(1 - (1 - v) * MOD.lie, 0.12, 1)), er: L.er.map(v => 1 + (v - 1) * MOD.lie) };
 };
 const isHaz = c => c === '~' || c === 'l';
@@ -38,6 +38,42 @@ const maxStrokes = par => Math.max(8, par + 4);
 let MOD = { ball: null, ad: [1, 1, 1, 1], aerr: [1, 1, 1, 1], dist: 1, boostD: 1, boostI: 1, wind: 1, cup: 1, cupR: 1, lie: 1, roll: 1, green: 1 };
 let PRED = false;          // true while previewing a shot: no events, no obstacles
 
+// ---------- hidden traps: placed between holes, live for one hole, unseen until something touches them.
+// physCell is what the ball feels. The map, aim preview and screens use plain cellAt, so an unfound trap never shows up there.
+const TRAPS = {
+  sand: { name: 'SAND PIT', col: '#f0d890', cell: 's', desc: 'HEAVY SAND LIE' },
+  mud: { name: 'MUD PATCH', col: '#8a6040', cell: 'm', desc: 'STICKY MUD LIE' },
+  banana: { name: 'BANANA PEEL', col: '#ffe040', desc: 'SKIDS BALL SIDEWAYS' },
+  boing: { name: 'BOING PAD', col: '#ff6ab4', desc: 'POPS BALL BACK UP' },
+  glue: { name: 'GLUE PUDDLE', col: '#9be070', desc: 'STOPS THE BALL DEAD' },
+};
+const TRAP_IDS = Object.keys(TRAPS), TRAP_R = 0.7;
+function trapAt(h, x, y) {
+  if (!h.traps) return null;
+  for (const t of h.traps) if ((x - t.x) * (x - t.x) + (y - t.y) * (y - t.y) < t.r * t.r) return t;
+  return null;
+}
+function physCell(h, x, y) {
+  const c = cellAt(h, x, y);
+  if (!h.traps || !h.traps.length || c === '#' || c === '~' || c === 'l') return c;
+  const t = trapAt(h, x, y); if (!t || (PRED && !t.found)) return c;
+  return TRAPS[t.type].cell || c;
+}
+function trapStep(h, b, dt) {
+  const t = trapAt(h, b.x, b.y); if (!t || b.z > 0.45) return;
+  const T = TRAPS[t.type], used = b.tUsed || (b.tUsed = []);
+  if (!t.found) { t.found = true; evt('trap', { x: b.x, y: b.y, type: t.type, by: t.by }); }
+  if (b.state !== 'roll') return;
+  if (t.type === 'glue') { const k = Math.exp(-16 * dt); b.vx *= k; b.vy *= k; return; }
+  if (used.includes(t)) return;
+  if (t.type === 'banana') {
+    used.push(t); const sp = Math.max(Math.hypot(b.vx, b.vy), 3.2) * 1.05, a = Math.atan2(b.vy, b.vx) + (Math.random() < 0.5 ? -1 : 1) * rnd(1.1, 1.9);
+    b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; evt('trapfx', { x: b.x, y: b.y, type: 'banana' });
+  } else if (t.type === 'boing') {
+    used.push(t); const sp = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx) + rnd(-0.5, 0.5);
+    b.vx = Math.cos(a) * sp * 0.6; b.vy = Math.sin(a) * sp * 0.6; b.state = 'air'; b.vz = Math.max(5.5, sp * 0.8); b.z = 0.03; evt('trapfx', { x: b.x, y: b.y, type: 'boing' });
+  }
+}
 function cellAt(h, x, y) {
   const i = Math.floor(x / h.cs), j = Math.floor(y / h.cs);
   if (i < 0 || j < 0 || i >= h.gw || j >= h.gh) return '#';
@@ -252,7 +288,7 @@ function stepBall(h, b, dt) {
       if (vn < 0) { b.z = 0; landBall(h, b, gr[0], gr[1], nn, vn); if (b.state === 'dead') return; } else b.z = 0.002;
     }
   } else {
-    const cell = cellAt(h, b.x, b.y), fr = FR[cell] || FR['.'];
+    const cell = physCell(h, b.x, b.y), fr = FR[cell] || FR['.'];
     const gr = (b.club === 'putter' && cell === 'g') ? NO_SLOPE : gGrad(h, b.x, b.y), gm2 = gr[0] * gr[0] + gr[1] * gr[1], sl = 1 / (1 + gm2), cosf = Math.sqrt(sl);
     b.vx += (ax - ROLLK * GRAV * gr[0] * sl) * dt; b.vy += (ay - ROLLK * GRAV * gr[1] * sl) * dt;   // hills pull it downhill
     const bl = BELT[cell]; if (bl) { b.vx += bl[0] * 3.6 * dt; b.vy += bl[1] * 3.6 * dt; b.onBelt = true; } else b.onBelt = false;
@@ -273,6 +309,7 @@ function stepBall(h, b, dt) {
   if (b.z < 0.68 && cellAt(h, b.x, b.y) !== '#') resolveWalls(h, b);
   if (b.z < 0.68 && !PRED) obstacleHits(h, b, dt);
   if (b.state === 'dead') return;
+  if (!PRED && h.traps && h.traps.length) trapStep(h, b, dt);
   // water (grounded ball rolls in)
   if (b.state === 'roll' && cellAt(h, b.x, b.y) === '~') { b.state = 'dead'; b.deadT = 0; evt('splash', { x: b.x, y: b.y }); return; }
   if (b.state === 'roll' && cellAt(h, b.x, b.y) === 'l') { b.state = 'dead'; b.deadT = 0; evt('burn', { x: b.x, y: b.y }); return; }
@@ -448,7 +485,7 @@ function obstacleHits(h, b, dt) {
 }
 
 function landBall(h, b, gx, gy, nn, vn) {
-  const cell = cellAt(h, b.x, b.y), hs = Math.hypot(b.vx, b.vy);
+  const cell = physCell(h, b.x, b.y), hs = Math.hypot(b.vx, b.vy);
   if (cell === '#') { b.state = 'dead'; b.deadT = 0; evt('ob', { x: b.x, y: b.y }); return; }
   if (cell === '~' && (b.bl || BALLS.standard).skip && b.skips < 3 && hs > 1.6) {      // disco ball skips across the water like a stone
     b.skips++; b.vz = Math.max(3.2, -vn * 0.55); b.vx *= 0.86; b.vy *= 0.86; b.z = 0.02; b.state = 'air'; if (!PRED) evt('skip', { x: b.x, y: b.y }); return;
@@ -554,7 +591,7 @@ function launchBall(h, p, clubIdx, power, dir, dial) {
     let lo = 0.1, hi = 6; for (let i = 0; i < 30; i++) { const s = (lo + hi) / 2, d = s / f1 - f0 / (f1 * f1) * Math.log(1 + f1 * s / f0); if (d < Dd) lo = s; else hi = s; }
     const s = (lo + hi) / 2; v = { vx: Math.cos(ang) * s, vy: Math.sin(ang) * s, vz: 0 }; air = false; b.lofted = false;
   }
-  b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.bl = air ? MOD.ball || BALLS.standard : BALLS.standard; b.skips = 0;      // putts and topped shots always use the standard ball
+  b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.bl = air ? MOD.ball || BALLS.standard : BALLS.standard; b.skips = 0; b.tUsed = [];      // putts and topped shots always use the standard ball
   b.keep = (C.keep || 0.5) * (air ? MOD.roll : 1) * b.bl.keep; b.gk = C.gk || 1; b.hop = Math.max((C.hop || 0) * b.bl.hopm, b.bl.hop);
   b.curve = b.bl.curve ? (Math.random() < 0.5 ? -1 : 1) * rnd(0.15, 0.3) : 0;
   if (air) { b.state = 'air'; b.z = 0.01; } else { b.state = 'roll'; b.z = 0; }

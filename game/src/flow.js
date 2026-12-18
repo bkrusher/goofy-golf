@@ -67,8 +67,8 @@ function pickMix() {
   return out;
 }
 function startHole(idx) {
-  G.holeIdx = idx; G.hole = makeHole(G.holes[idx], G.weathers[idx], idx + 1);
-  const h = G.hole; FX.length = 0; POPS.length = 0;
+  G.holeIdx = idx; G.hole = (G.trapHole && G.trapHole.idxn === idx) ? G.trapHole : makeHole(G.holes[idx], G.weathers[idx], idx + 1);
+  const h = G.hole; h.traps = (G.trapSet && G.trapSet.idx === idx) ? G.trapSet.traps : []; G.trapHole = null; G.trapSet = null; FX.length = 0; POPS.length = 0;
   Object.assign(IMGI, h.spec.img); G.mapOpen = false; G.mapPt = null; G.scout = false; G.pan = null; G.aimPred = null; CAM.z = 1; G.zoomT = 1; G.camFree = false;
   { const [cx, cy] = camFocus(h.hole[0], h.hole[1], gH(h, h.hole[0], h.hole[1]), 90, 150); CAM.x = cx; CAM.y = cy; clampCam(); }
   G.players.forEach((p, i) => {
@@ -218,6 +218,8 @@ function evt(name, d) {
       break;
     }
     case 'sand': Snd.sand(); puff(d.x, d.y); puff(d.x + .2, d.y); popAt('BUNKERED!', 'bad', d.x, d.y, 0.8); emoteRequest('facepalm', 2); break;
+    case 'trap': Snd.boing(); burst(d.x, d.y, 0.5, 9, 'star', 3.4); fx({ x: d.x, y: d.y, z: 0, kind: 'ring', r0: 0.4, r1: 1.9, col: TRAPS[d.type].col, life: 0.55, lw: 2 }); popAt('GOTCHA!\nP' + (d.by + 1) + ' TRAP', 'bad', d.x, d.y, 0.9); G.shake = 2.2; break;
+    case 'trapfx': Snd.boing(); burst(d.x, d.y, 0.3, 6, 'star', 2.6); break;
     case 'skip': splashFx(d.x, d.y); Snd.splash(); popAt('SKIP!', 'good', d.x, d.y, 0.7); break;      // disco ball skipping over water: no penalty, just a splash
     case 'splash': splashFx(d.x, d.y); Snd.splash(); popAt('SPLASH!\n+1 STROKE', 'bad', d.x, d.y, 0.9); emoteRequest('facepalm', 3); G.shake = 2; break;
     case 'ob': Snd.bad(); popAt('OUT OF\nBOUNDS! +1', 'bad', d.x, d.y, 0.9); emoteRequest('facepalm', 3); break;
@@ -428,6 +430,7 @@ function update(dt) {
 
 // ---------- input ----------
 window.onPtrDown = (x, y, hitR) => {
+  if (G.state === 'trap') { if (!hitR) { G.trapDrag = true; trapTap(x, y); } return; }
   if (G.state === 'dial') { if (hitR && hitR.id === 'dialblock') dialTap(); return; }
   if (G.mapOpen) { if (hitR && hitR.id !== 'mapblock') return; if (hitR) { G.mapDrag = true; mapTap(x, y); } return; }
   if (hitR) return;
@@ -440,8 +443,9 @@ window.onPtrDown = (x, y, hitR) => {
   else if (G.state === 'intro' && G.stateT > 0.5) { cur().g.walk = null; beginAim(); }
   else if (G.state === 'title') { Snd.click(); Snd.music('menu'); setState('mode'); }
 };
-window.onPtrMove = (x, y) => { if (G.mapOpen) { if (G.mapDrag) mapTap(x, y); return; } if (G.pan) { CAM.x = G.pan.cx - (x - G.pan.sx) / CAM.z; CAM.y = G.pan.cy - (y - G.pan.sy) / CAM.z; clampCam(); } else if (G.drag) { G.drag.x = x; G.drag.y = y; } };
+window.onPtrMove = (x, y) => { if (G.state === 'trap') { if (G.trapDrag) trapTap(x, y); return; } if (G.mapOpen) { if (G.mapDrag) mapTap(x, y); return; } if (G.pan) { CAM.x = G.pan.cx - (x - G.pan.sx) / CAM.z; CAM.y = G.pan.cy - (y - G.pan.sy) / CAM.z; clampCam(); } else if (G.drag) { G.drag.x = x; G.drag.y = y; } };
 window.onPtrUp = (x, y, hitR) => {
+  G.trapDrag = false;
   if (G.pan) { G.pan = null; return; }
   if (G.state === 'aim' && G.drag) {
     G.drag.x = x; G.drag.y = y; const cancelled = overCancel(), a = aimInfo(); G.drag = null; G.aimPred = null;

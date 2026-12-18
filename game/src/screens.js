@@ -600,6 +600,7 @@ function render(dt) {
     case 'card': drawCard(dt); drawFX('s'); break;
     case 'final': drawFinal(dt); drawFX('s'); break;
     case 'gift': drawGift(dt); break;
+    case 'trap': drawTrapSetup(dt); break;
     default:
       drawPlayScene(dt);
       if (G.state !== 'banner') { drawHud(); drawHint(); }

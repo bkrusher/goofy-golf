@@ -254,6 +254,16 @@ const CHAR_TILT = 0.42;     // golfers lean back into the screen so the 50-degre
 function update3DActors(S, h, dt) {
   if (S.actorsHole !== h || !S.actors) buildActors(S, h);
   const A = S.actors, t = R3.t;
+  // ----- trap discs: a trap only shows once something has touched it
+  if (h.traps && h.traps.length) {
+    const TM = A.trapMesh || (A.trapMesh = new Map());
+    for (const tr of h.traps) if (tr.found && !TM.has(tr)) {
+      const col = C3(TRAPS[tr.type].col), grp = new T3.Group();
+      const disc = new T3.Mesh(new T3.CircleGeometry(tr.r, 32), new T3.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      const rim = new T3.Mesh(new T3.RingGeometry(tr.r * 0.88, tr.r, 32), new T3.MeshBasicMaterial({ color: C3('#2b2d42'), transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      disc.rotation.x = rim.rotation.x = -Math.PI / 2; grp.add(disc, rim); grp.position.set(tr.x, visH(h, tr.x, tr.y) + 0.05, -tr.y); S.dyn.add(grp); TM.set(tr, grp);
+    }
+  }
   // ----- obstacles
   for (const [g, kind, o] of A.obs) {
     switch (kind) {
