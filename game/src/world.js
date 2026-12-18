@@ -341,15 +341,15 @@ function stepBall(h, b, dt) {
 const HEDGE_H = 5.5, HEDGE_R = 0.55;
 function genHedges(h) {
   const out = [], tx = h.tee[0], ty = h.tee[1], hx = h.hole[0], hy = h.hole[1], L = Math.hypot(hx - tx, hy - ty);
-  if (L * YPU < 330 || h.idx % 2 !== 1) return out;
+  if (L * YPU < 240) return out;
   const ux = (hx - tx) / L, uy = (hy - ty) / L, px = -uy, py = ux, bad = c => c === '#' || c === '~' || c === 'l';
-  for (let t = 0; t <= L; t += 0.25) if (bad(cellAt(h, tx + ux * t, ty + uy * t))) return out;      // only holes with a clean straight line
-  for (const dd of [9, 8, 10, 7.5, 11]) {      // about 100 to 150 yards out, inside a drive
+  for (let t = 0; t <= 13; t += 0.25) if (bad(cellAt(h, tx + ux * t, ty + uy * t))) return out;      // the line out to the hedge must be clean
+  for (const dd of [9, 8, 10, 7, 11, 6.5, 12]) {      // about 100 to 150 yards out, inside a drive
     const cx = tx + ux * dd, cy = ty + uy * dd;
     const ext = s => { let w = 0; for (; w < 11; w += 0.25) { const c = cellAt(h, cx + px * s * w, cy + py * s * w); if (bad(c) || c === 'g') break; } return w; };
     const wl = ext(-1), wr = ext(1), W = wl + wr;
-    if (Math.max(wl, wr) < 5.4) continue;      // need a fairway wide enough that the gap sits well off the straight line
-    const gap = 2.4, a = -wl - 0.3, b = wr + 0.3, side = wr >= wl ? 1 : -1, g0 = side > 0 ? 2.6 : -2.6 - gap, g1 = g0 + gap;      // gap about 40 to 70 yards off the straight line, on the wider side
+    if (Math.max(wl, wr) < 4.8) continue;      // need a fairway wide enough that the gap sits well off the straight line
+    const gap = 2.4, a = -wl - 0.3, b = wr + 0.3, side = wr >= wl ? 1 : -1, g0 = side > 0 ? 2.4 : -2.4 - gap, g1 = g0 + gap;      // gap about 40 to 70 yards off the straight line, on the wider side
     for (let o = a; o <= b; o += 0.7) { if (o > g0 && o < g1) continue; out.push({ x: cx + px * o, y: cy + py * o, r: HEDGE_R, hgt: HEDGE_H }); }
     break;
   }
