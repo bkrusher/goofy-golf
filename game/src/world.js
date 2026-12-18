@@ -337,21 +337,20 @@ function stepBall(h, b, dt) {
   } else { b.beltT = 0; b.slipT = 0; }
 }
 
-// tall hedges: a wall of trees too high to fly over, with one gap near a fairway edge, so the ball has to be shaped round it
+// tall lone obstacles (trees, spires, cacti...) too high to fly over, so the ball has to be shaped or aimed round them
 const HEDGE_H = 5.5, HEDGE_R = 0.55;
-function genHedges(h) {
+function genHedges(h) {      // one or two lone tall objects near the line to the green; shape round them or aim off
   const out = [], tx = h.tee[0], ty = h.tee[1], hx = h.hole[0], hy = h.hole[1], L = Math.hypot(hx - tx, hy - ty);
-  if (L * YPU < 240 || h.idx % 3 === 0) return out;
-  const ux = (hx - tx) / L, uy = (hy - ty) / L, px = -uy, py = ux, bad = c => c === '#' || c === '~' || c === 'l';
-  for (let t = 0; t <= 13; t += 0.25) if (bad(cellAt(h, tx + ux * t, ty + uy * t))) return out;      // the line out to the hedge must be clean
-  for (const dd of [9, 8, 10, 7, 11, 6.5, 12]) {      // about 100 to 150 yards out, inside a drive
-    const cx = tx + ux * dd, cy = ty + uy * dd;
-    const ext = s => { let w = 0; for (; w < 11; w += 0.25) { const c = cellAt(h, cx + px * s * w, cy + py * s * w); if (bad(c) || c === 'g') break; } return w; };
-    const wl = ext(-1), wr = ext(1);
-    if (Math.min(wl, wr) < 3.8) continue;      // open fairway needed on both sides of the block
-    for (let o = -1.8; o <= 1.8; o += 0.9) out.push({ x: cx + px * o, y: cy + py * o, r: HEDGE_R, hgt: HEDGE_H });      // a short block across the line; go round either side
-    break;
-  }
+  if (L * YPU < 200) return out;
+  const ux = (hx - tx) / L, uy = (hy - ty) / L, px = -uy, py = ux, bad = c => c === '#' || c === '~' || c === 'l' || c === 'g';
+  const put = (d, o, kind) => {
+    const x = tx + ux * d + px * o, y = ty + uy * d + py * o;
+    for (const [dx, dy] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) if (bad(cellAt(h, x + dx, y + dy))) return false;
+    out.push({ x, y, r: 0.8, hgt: HEDGE_H, kind }); return true;
+  };
+  const sg = h.idx % 2 ? 1 : -1, d1 = clamp(L * 0.33, 7.5, 11);
+  if (!put(d1, sg * 0.7, h.idx % 3)) put(d1 + 1.5, -sg * 0.7, h.idx % 3);
+  if (L > 22 && h.idx % 3 !== 1) put(clamp(L * 0.62, d1 + 7, L - 6), -sg * 1.1, (h.idx + 1) % 3);      // a second one further on, on the other side
   return out;
 }
 function hedgeHits(h, b) {

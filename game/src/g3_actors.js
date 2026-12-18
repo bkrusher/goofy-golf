@@ -197,10 +197,47 @@ function buildBumper(b) {
   return g;
 }
 
-function buildHedgeTree(m, k) {
-  const g = new T3.Group(), H = m.hgt, cols = ['#1f9d55', '#17b35e', '#26c46a'];
-  g.add(M(GEO.cyl(0.14, 0.18, 1.2, 8), '#8a5a2b').translateY(0.6));
-  for (let i = 0; i < 4; i++) { const r = 0.95 - i * 0.17, y0 = 0.9 + i * (H - 1.7) / 4, cn = M(GEO.cone(r, (H - 1.2) / 3.2, 10), cols[(k + i) % 3], { ow: 0.02 }); cn.position.y = y0 + (H - 1.2) / 6.4; g.add(cn); }
+function buildHedgeTree(m, k, wd) {      // one tall lone obstacle, themed to the world (wd = world number, v = variant 0..2)
+  const g = new T3.Group(), H = m.hgt, v = m.kind || 0;
+  const P = (geo, col, y, o) => { const x = M(geo, col, o || { ow: 0.02 }); x.position.y = y; g.add(x); return x; };
+  const pine = (cols, snow) => { P(GEO.cyl(0.14, 0.18, 1.2, 8), '#8a5a2b', 0.6); for (let i = 0; i < 4; i++) { const r = 0.95 - i * 0.17; P(GEO.cone(r, (H - 1.2) / 3.2, 10), cols[i % cols.length], 0.9 + i * (H - 1.7) / 4 + (H - 1.2) / 6.4); if (snow) P(GEO.cone(r * 0.55, (H - 1.2) / 6, 10), '#ffffff', 0.9 + i * (H - 1.7) / 4 + (H - 1.2) / 4.2); } };
+  const spire = (c1, c2) => { P(GEO.cone(0.85, H, 7), c1, H / 2); const s = P(GEO.cone(0.5, H * 0.7, 6), c2, H * 0.35); s.position.x = 0.45; };
+  const stack = (cols, r, n) => { for (let i = 0; i < n; i++) P(GEO.sph(r * (1 - i * 0.08), 12, 8), cols[i % cols.length], 0.6 + i * (H - 1.2) / n * 0.95); };
+  switch (wd) {
+    case 0:   // sunny shores: palm trees and a sea stack
+      if (v === 1) { spire('#c9a878', '#e6cfa0'); break; }
+      P(GEO.cyl(0.14, 0.24, H - 0.6, 8), '#b98a52', (H - 0.6) / 2); for (let i = 0; i < 6; i++) { const f = M(GEO.cone(0.28, 1.7, 5), i % 2 ? '#2fbf5a' : '#1f9d55', { ow: 0.015 }), a = i / 6 * Math.PI * 2; f.rotation.set(Math.cos(a) * 1.25, 0, -Math.sin(a) * 1.25); f.position.set(Math.sin(a) * 0.7, H - 0.5, Math.cos(a) * 0.7); g.add(f); } P(GEO.sph(0.3, 8, 6), '#7a4a1e', H - 0.7); break;
+    case 1:   // frosty fjord: snowy pines and ice spires
+      if (v === 1) { P(GEO.cone(0.8, H, 6), '#9fe4ff', H / 2); P(GEO.cone(0.45, H * 0.75, 5), '#d8f6ff', H * 0.38).position.x = -0.5; break; }
+      pine(['#2a7d6a', '#34967e'], true); break;
+    case 2:   // spooky hollow: dead trees and obelisks
+      if (v === 1) { P(GEO.box(1.1, H * 0.9, 1.1), '#8d8aa0', H * 0.45); P(GEO.cone(0.8, 0.9, 4), '#8d8aa0', H * 0.9 + 0.4).rotation.y = Math.PI / 4; P(GEO.box(1.3, 0.3, 1.3), '#6d6a80', 0.15); break; }
+      P(GEO.cyl(0.14, 0.3, H, 7), '#4a3a4f', H / 2); for (let i = 0; i < 4; i++) { const b = M(GEO.cyl(0.05, 0.1, 1.6, 5), '#4a3a4f', { ow: 0.012 }), a = i * 1.7; b.position.set(Math.cos(a) * 0.55, H * (0.55 + i * 0.1), Math.sin(a) * 0.55); b.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); g.add(b); } break;
+    case 3:   // sugar rush: lollipops, candy canes, gumdrop towers
+      if (v === 1) { for (let i = 0; i < 6; i++) P(GEO.cyl(0.32, 0.32, H / 6, 10), i % 2 ? '#ffffff' : '#ff4f7a', H / 12 + i * H / 6, { ow: 0.015 }); P(GEO.sph(0.45, 10, 8), '#ff4f7a', H + 0.1); break; }
+      if (v === 2) { stack(['#ff8ac0', '#8ae0ff', '#ffe36a', '#9af08a'], 0.95, 5); break; }
+      P(GEO.cyl(0.08, 0.08, H - 1, 6), '#ffffff', (H - 1) / 2); P(GEO.sph(0.95, 14, 10), '#ff6fb0', H - 0.5); P(GEO.tor(0.55, 0.12, 8, 20), '#ffe36a', H - 0.5).rotation.x = Math.PI / 2; break;
+    case 4:   // magma mayhem: obsidian spires
+      P(GEO.cone(0.9, H, 6), '#3a2a3a', H / 2); P(GEO.cone(0.55, H * 0.6, 5), '#52374a', H * 0.3).position.x = v === 1 ? -0.55 : 0.5; P(GEO.cyl(0.95, 1.05, 0.3, 8), '#ff7a2a', 0.15, { ow: 0.01 }); break;
+    case 5:   // clockwork camp: smokestacks and gear towers
+      if (v === 1) { P(GEO.cyl(0.3, 0.3, H, 8), '#9a8f78', H / 2); for (let i = 0; i < 3; i++) P(GEO.tor(0.8, 0.22, 6, 12), i % 2 ? '#d9a441' : '#b8742a', 1 + i * 1.7).rotation.x = Math.PI / 2; break; }
+      P(GEO.cyl(0.55, 0.8, H, 10), '#a05a3a', H / 2); P(GEO.cyl(0.6, 0.6, 0.4, 10), '#d9d2c0', H - 0.9); P(GEO.cyl(0.62, 0.62, 0.3, 10), '#3a3a4a', H - 0.1); break;
+    case 6:   // star scraps: crystals and antennas
+      if (v === 1) { P(GEO.cyl(0.08, 0.1, H, 6), '#c0c8d8', H / 2); P(GEO.sph(0.5, 10, 8), '#ff5ca8', H); P(GEO.tor(0.55, 0.06, 6, 16), '#8ae0ff', H - 0.9).rotation.x = Math.PI / 2; break; }
+      if (v === 2) { spire('#8a8fa8', '#aab0c8'); break; }
+      P(GEO.cone(0.85, H * 0.6, 6), '#a15cff', H * 0.3); P(GEO.cone(0.85, H * 0.5, 6), '#c58cff', H * 0.6 + H * 0.25).rotation.x = Math.PI; break;
+    case 7:   // dune derby: cacti and sandstone pillars
+      if (v === 1) { P(GEO.cyl(0.55, 0.75, H, 8), '#d9a86a', H / 2); P(GEO.cyl(0.9, 0.7, 0.8, 8), '#c4905a', H - 0.2); break; }
+      P(GEO.cyl(0.4, 0.45, H, 8), '#3fae5a', H / 2); for (const s of [-1, 1]) { P(GEO.cyl(0.2, 0.2, 1.0, 6), '#3fae5a', H * 0.5).position.x = s * 0.7; P(GEO.cyl(0.2, 0.22, 1.5, 6), '#3fae5a', H * 0.5 + 0.9).position.x = s * 0.9; } break;
+    case 8:   // jungle jiggle: giant trees and totems
+      if (v === 1) { const cs = ['#d9503a', '#ffd24a', '#3fae8a', '#9a5ac8']; for (let i = 0; i < 5; i++) P(GEO.box(0.9, H / 5, 0.9), cs[i % 4], H / 10 + i * H / 5, { ow: 0.015 }); break; }
+      P(GEO.cyl(0.25, 0.4, H, 8), '#7a4a2a', H / 2); P(GEO.sph(1.1, 12, 8), '#1f9d4a', H - 0.5); P(GEO.sph(0.8, 12, 8), '#2fbf5a', H + 0.3).position.x = 0.3; break;
+    case 9:   // cloud nine: stacked cloud puffs
+      stack(['#ffffff', '#f6f0ff', '#ffe6f2'], 0.95, 5); break;
+    default:   // classic: pines and rock spires
+      if (v === 1) { spire('#9aa3b8', '#c4cbdc'); break; }
+      pine(['#1f9d55', '#17b35e', '#26c46a'], false);
+  }
   return g;
 }
 // ---------- per-hole actor set ----------
@@ -218,7 +255,7 @@ function buildActors(S, h) {
   h.walkers.forEach(w => { const g = buildWalker(w.skin); D.add(g); A.obs.push([g, 'walker', w]); const sh = blobShadow(0.36, 0.28); D.add(sh); g.userData.shadow = sh; });
   h.birds.forEach(b => { const g = buildBird(b.color); D.add(g); A.obs.push([g, 'bird', b]); });
   h.bumpers.forEach(b => { const g = buildBumper(b); g.position.set(b.x, at(b.x, b.y), -b.y); D.add(g); A.obs.push([g, 'bumper', b]); });
-  h.hedges.forEach((m, k) => { const g = buildHedgeTree(m, k); g.position.set(m.x, at(m.x, m.y), -m.y); g.rotation.y = k * 1.7; D.add(g); });
+  h.hedges.forEach((m, k) => { const g = buildHedgeTree(m, k, h.spec.world); g.position.set(m.x, at(m.x, m.y), -m.y); g.rotation.y = k * 1.7; D.add(g); });
   A.ballGeo = GEO.sph(0.2, 22, 16);
   A.ballMat = std('#ffffff', { roughness: 0.35, emissive: C3('#ffffff'), emissiveIntensity: 0.5 });
   // patterned balls: a small painted texture wraps the sphere, so the spin of the ball is visible in flight
