@@ -456,7 +456,7 @@ function landBall(h, b, gx, gy, nn, vn) {
   if (cell === '~') { b.state = 'dead'; b.deadT = 0; evt('splash', { x: b.x, y: b.y }); return; }
   if (cell === 'l') { b.state = 'dead'; b.deadT = 0; evt('burn', { x: b.x, y: b.y }); return; }
   const d = Math.hypot(h.hole[0] - b.x, h.hole[1] - b.y);
-  if (!PRED && d < 0.3 * MOD.cupR && hs < 4.5) { sinkBall(h, b, true); return; }
+  if (!PRED && d < LAND_R * MOD.cupR && hs < LAND_V) { sinkBall(h, b, true); return; }
   if (b.bounces === 0) evt('landing', { x: b.x, y: b.y, dHole: d, cell });
   if (cell === 's') { b.vz = 0; b.vx *= 0.1; b.vy *= 0.1; b.state = 'roll'; b.vzs = undefined; evt('sand', { x: b.x, y: b.y }); return; }
   if (cell === 'm') { b.vz = 0; b.vx *= 0.06; b.vy *= 0.06; b.state = 'roll'; b.vzs = undefined; evt('mud', { x: b.x, y: b.y }); return; }
@@ -476,17 +476,20 @@ function landBall(h, b, gx, gy, nn, vn) {
   if (rebound < 1.3 || b.bounces > 7) { b.vx = tx * kt; b.vy = ty * kt; b.vz = 0; b.state = 'roll'; b.vzs = gx * b.vx + gy * b.vy; }
 }
 
+let AIR_DEG = [0.5, 0.8, 2.6], AIR_PW = [0.02, 0.025, 0.045];      // luck left in a perfectly timed swing, per club [driver, iron, wedge]: aim in degrees, power as a fraction
+let LOFT_PULL = 0.5;
+let LAND_R = 0.04, LAND_V = 2.0;      // a chip landing this close to the cup (world units) and slower than this drops straight in
 let CUP_V0 = 1.0, PULL_R = 0.2, PULL_K = 8, SINK_R = 0.09;      // cup: speed that still drops, pull radius and strength, sink radius (world units)
 function checkCup(h, b, dt) {
-  const CUP_V = CUP_V0 * MOD.cup;
+  const CUP_V = CUP_V0 * MOD.cup, lf = b.lofted && b.bl !== undefined ? LOFT_PULL : 1, PR = PULL_R * lf;      // a chip that is still rolling gets a weaker cup pull than a putt
   if (b.state === 'sink') return;
   const dx = h.hole[0] - b.x, dy = h.hole[1] - b.y, d = Math.hypot(dx, dy), sp = Math.hypot(b.vx, b.vy);
   if (b.state === 'air' && b.z > 0.35) return;
-  if (d > PULL_R * MOD.cupR) b.lip = false;
+  if (d > PR * MOD.cupR) b.lip = false;
   // a slow ball is pulled toward the cup; a fast one skips over it (or lips out)
-  if (b.state === 'roll' && d < PULL_R * MOD.cupR && sp < CUP_V && d > 1e-4) { const k = PULL_K * (1 - sp / CUP_V) * dt; b.vx += dx / d * k; b.vy += dy / d * k; }
-  if (d < SINK_R * MOD.cupR) {
-    if (sp < CUP_V * 0.85 || (b.state === 'air' && sp < 4.5)) sinkBall(h, b, b.lofted);
+  if (b.state === 'roll' && d < PR * MOD.cupR && sp < CUP_V && d > 1e-4) { const k = PULL_K * (1 - sp / CUP_V) * dt; b.vx += dx / d * k; b.vy += dy / d * k; }
+  if (d < (b.state === 'air' ? LAND_R : SINK_R) * MOD.cupR) {
+    if (sp < CUP_V * 0.85 || (b.state === 'air' && sp < LAND_V)) sinkBall(h, b, b.lofted);
     else if (sp < CUP_V * 1.3 && !b.lip) {
       b.lip = true; const a = (Math.random() < .5 ? 1 : -1) * rnd(0.6, 0.9), c = Math.cos(a), s = Math.sin(a);
       const vx = b.vx * c - b.vy * s, vy = b.vx * s + b.vy * c; b.vx = vx * 0.85; b.vy = vy * 0.85; evt('lipout', { x: b.x, y: b.y });
@@ -536,8 +539,8 @@ function launchBall(h, p, clubIdx, power, dir, dial) {
   b.lastX = b.x; b.lastY = b.y; b.startX = b.x; b.startY = b.y;
   let maxErr = shotErr(h, b, clubIdx, power), errDeg, pw;
   if (dial) {      // timing dial: the player's two taps decided the miss; only a whisper of luck is left
-    maxErr = dial.maxErr; errDeg = dial.errDeg + ((rnd(-1, 1) + rnd(-1, 1)) / 2) * (C.air ? 0.35 : 0.12);
-    const pn = C.pn * 0.2; pw = clamp(power * (1 + rnd(-pn, pn)), 0.03, 1.05);
+    maxErr = dial.maxErr; errDeg = dial.errDeg + ((rnd(-1, 1) + rnd(-1, 1)) / 2) * (C.air ? AIR_DEG[clubIdx] : 0.12);
+    const pn = C.air ? AIR_PW[clubIdx] : C.pn * 0.2; pw = clamp(power * (1 + rnd(-pn, pn)), 0.03, 1.05);
   } else {
     const e = (rnd(-1, 1) + rnd(-1, 1)) / 2;                 // triangular bias to the middle
     errDeg = e * maxErr;
