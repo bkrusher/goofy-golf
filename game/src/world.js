@@ -471,16 +471,16 @@ function landBall(h, b, gx, gy, nn, vn) {
   if (rebound < 1.3 || b.bounces > 7) { b.vx = tx * kt; b.vy = ty * kt; b.vz = 0; b.state = 'roll'; b.vzs = gx * b.vx + gy * b.vy; }
 }
 
-const CUP_V0 = 1.5;      // a ball arriving faster than ~1.3 skips the cup: hit a putt too hard and it runs past
+let CUP_V0 = 1.0, PULL_R = 0.2, PULL_K = 8, SINK_R = 0.09;      // cup: speed that still drops, pull radius and strength, sink radius (world units)
 function checkCup(h, b, dt) {
   const CUP_V = CUP_V0 * MOD.cup;
   if (b.state === 'sink') return;
   const dx = h.hole[0] - b.x, dy = h.hole[1] - b.y, d = Math.hypot(dx, dy), sp = Math.hypot(b.vx, b.vy);
   if (b.state === 'air' && b.z > 0.35) return;
-  if (d > 0.35 * MOD.cupR) b.lip = false;
+  if (d > PULL_R * MOD.cupR) b.lip = false;
   // a slow ball is pulled toward the cup; a fast one skips over it (or lips out)
-  if (b.state === 'roll' && d < 0.35 * MOD.cupR && sp < CUP_V && d > 1e-4) { const k = 14 * (1 - sp / CUP_V) * dt; b.vx += dx / d * k; b.vy += dy / d * k; }
-  if (d < 0.15 * MOD.cupR) {
+  if (b.state === 'roll' && d < PULL_R * MOD.cupR && sp < CUP_V && d > 1e-4) { const k = PULL_K * (1 - sp / CUP_V) * dt; b.vx += dx / d * k; b.vy += dy / d * k; }
+  if (d < SINK_R * MOD.cupR) {
     if (sp < CUP_V * 0.85 || (b.state === 'air' && sp < 4.5)) sinkBall(h, b, b.lofted);
     else if (sp < CUP_V * 1.3 && !b.lip) {
       b.lip = true; const a = (Math.random() < .5 ? 1 : -1) * rnd(0.6, 0.9), c = Math.cos(a), s = Math.sin(a);

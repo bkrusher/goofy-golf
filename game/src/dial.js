@@ -1,6 +1,9 @@
 'use strict';
 // ---------- two-tap timing dial: tap 1 = power, tap 2 = direction (driver, iron, wedge; putts skip it) ----------
 const tri = (t, T) => { const k = ((t / T) % 2 + 2) % 2; return k < 1 ? k : 2 - k; };      // 0 -> 1 -> 0 -> ...
+// putt difficulty ramps with distance (game yards): f = 0 at y0 and 1 at y1, shaped by curve.
+// a = values at f 0 (short putts), b = values at f 1 (longest putts): needle period T, power zone width, straight zone half width, worst miss angle
+const PUTT = { y0: 1.0, y1: 14, curve: 0.5, t0a: 0.9, t0b: 0.4, t1a: 0.85, t1b: 0.38, pwa: 0.045, pwb: 0.008, zda: 0.07, zdb: 0.02, ma: 16, mb: 45 };
 const DIAL_ZD = [0.09, 0.11, 0.13];       // half width of the straight zone (fraction of the track) by club
 
 function startDial(p, power, dir) {
@@ -18,12 +21,12 @@ function startDial(p, power, dir) {
   } else {
     // putts: the longer the putt the faster the needles, the smaller the zones and the wider the miss
     yd = predictShot(h, p, 3, power, dir).dist * YPU;
-    const f = clamp((yd - 4) / 34, 0, 1), silk = has('silk');
+    const f = Math.pow(clamp((yd - PUTT.y0) / (PUTT.y1 - PUTT.y0), 0, 1), PUTT.curve), silk = has('silk');
     cap = clamp(power * 1.7 + 0.12, 0.3, 1);        // the power track only spans a little past what you want, so short putts are forgiving
-    T0 = lerp(1.05, 0.6, f) * (silk ? 1.4 : 1) * A.pslow / jit; T1 = lerp(1.0, 0.58, f) * (silk ? 1.4 : 1) * A.pslow / jit;
-    zonePw = lerp(0.085, 0.026, f) * zoneMul * (silk ? 2 : 1) * A.pzone;
-    zd = lerp(0.17, 0.05, f) * zdMul * (silk ? 1.6 : 1) * A.pzd / A.zd;
-    maxMiss = lerp(2.4, 12, f) * (silk ? 0.5 : 1);
+    T0 = lerp(PUTT.t0a, PUTT.t0b, f) * (silk ? 1.4 : 1) * A.pslow / jit; T1 = lerp(PUTT.t1a, PUTT.t1b, f) * (silk ? 1.4 : 1) * A.pslow / jit;
+    zonePw = lerp(PUTT.pwa, PUTT.pwb, f) * zoneMul * (silk ? 2 : 1) * A.pzone;
+    zd = lerp(PUTT.zda, PUTT.zdb, f) * zdMul * (silk ? 1.6 : 1) * A.pzd / A.zd;
+    maxMiss = lerp(PUTT.ma, PUTT.mb, f) * (silk ? 0.5 : 1);
   }
   G.dial = {
     phase: 0, t: -0.1, club: ci, dir, target: power, cap, tf: power / cap, yd, pwr: null, T0, T1, off: Math.random() * 2 * T1,
