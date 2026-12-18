@@ -908,7 +908,7 @@ function landBall(h, b, gx, gy, nn, vn) {
   const cell = cellAt(h, b.x, b.y), hs = Math.hypot(b.vx, b.vy);
   if (cell === '#') { b.state = 'dead'; b.deadT = 0; evt('ob', { x: b.x, y: b.y }); return; }
   if (cell === '~' && (b.bl || BALLS.standard).skip && b.skips < 3 && hs > 1.6) {      // disco ball skips across the water like a stone
-    b.skips++; b.vz = Math.max(3.2, -vn * 0.55); b.vx *= 0.86; b.vy *= 0.86; b.z = 0.02; b.state = 'air'; if (!PRED) evt('splash', { x: b.x, y: b.y }); return;
+    b.skips++; b.vz = Math.max(3.2, -vn * 0.55); b.vx *= 0.86; b.vy *= 0.86; b.z = 0.02; b.state = 'air'; if (!PRED) evt('skip', { x: b.x, y: b.y }); return;
   }
   if (cell === '~') { b.state = 'dead'; b.deadT = 0; evt('splash', { x: b.x, y: b.y }); return; }
   if (cell === 'l') { b.state = 'dead'; b.deadT = 0; evt('burn', { x: b.x, y: b.y }); return; }
@@ -1379,6 +1379,7 @@ function evt(name, d) {
       break;
     }
     case 'sand': Snd.sand(); puff(d.x, d.y); puff(d.x + .2, d.y); popAt('BUNKERED!', 'bad', d.x, d.y, 0.8); emoteRequest('facepalm', 2); break;
+    case 'skip': splashFx(d.x, d.y); Snd.splash(); popAt('SKIP!', 'good', d.x, d.y, 0.7); break;      // disco ball skipping over water: no penalty, just a splash
     case 'splash': splashFx(d.x, d.y); Snd.splash(); popAt('SPLASH!\n+1 STROKE', 'bad', d.x, d.y, 0.9); emoteRequest('facepalm', 3); G.shake = 2; break;
     case 'ob': Snd.bad(); popAt('OUT OF\nBOUNDS! +1', 'bad', d.x, d.y, 0.9); emoteRequest('facepalm', 3); break;
     case 'spinner': Snd.ouch(); burst(d.x, d.y, 0.4, 7, 'star', 3.6); popAt('OUCH!', 'bad', d.x, d.y, 1.0); emoteRequest('flipoff', 4); G.shake = 3.2; G.hold = 0.07; break;
@@ -4033,10 +4034,13 @@ function buildActors(S, h) {
   h.bumpers.forEach(b => { const g = buildBumper(b); g.position.set(b.x, at(b.x, b.y), -b.y); D.add(g); A.obs.push([g, 'bumper', b]); });
   A.ballGeo = GEO.sph(0.2, 22, 16);
   A.ballMat = std('#ffffff', { roughness: 0.35, emissive: C3('#30303a'), emissiveIntensity: 0.25 });
-  A.ballMats = { standard: A.ballMat,
-    disco: std('#dcdcf4', { roughness: 0.12, metalness: 0.9, emissive: C3('#8a7ad0'), emissiveIntensity: 0.55 }),
-    dizzy: std('#ff7ad0', { roughness: 0.35, emissive: C3('#a03a80'), emissiveIntensity: 0.45 }),
-    lead: std('#5b6275', { roughness: 0.7, emissive: C3('#20242e'), emissiveIntensity: 0.2 }) };
+  // patterned balls: a small painted texture wraps the sphere, so the spin of the ball is visible in flight
+  const ballTex = draw => { const c = document.createElement('canvas'); c.width = 64; c.height = 32; draw(c.getContext('2d')); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.magFilter = T3.NearestFilter; return t; };
+  const patMat = (tex, ei) => std('#ffffff', { roughness: 0.4, map: tex, emissive: C3('#ffffff'), emissiveMap: tex, emissiveIntensity: ei });
+  const discoTex = ballTex(x => { for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) & 1 ? '#f4e8ff' : '#b58cf0'; x.fillRect(i * 8, j * 8, 8, 8); } x.fillStyle = '#ffffff'; for (const [a, b] of [[12, 6], [36, 14], [52, 22], [4, 22]]) x.fillRect(a, b, 2, 2); });
+  const dizzyTex = ballTex(x => { x.fillStyle = '#ff4fb8'; x.fillRect(0, 0, 64, 32); x.fillStyle = '#ffffff'; for (let i = -4; i < 12; i++) { x.beginPath(); x.moveTo(i * 8, 0); x.lineTo(i * 8 + 4, 0); x.lineTo(i * 8 + 4 + 32, 32); x.lineTo(i * 8 + 32, 32); x.fill(); } });
+  const leadTex = ballTex(x => { x.fillStyle = '#272b38'; x.fillRect(0, 0, 64, 32); x.fillStyle = '#4a5268'; for (let i = 0; i < 8; i++) x.fillRect(i * 8 + 1, 14, 6, 4); });
+  A.ballMats = { standard: A.ballMat, disco: patMat(discoTex, 0.6), dizzy: patMat(dizzyTex, 0.5), lead: patMat(leadTex, 0.12) };
   A.ghostMat = new T3.MeshBasicMaterial({ color: C3('#ffffff'), transparent: true, opacity: 0.4, depthTest: false, depthWrite: false });
   A.ghostOl = new T3.MeshBasicMaterial({ color: C3('#2b2d42'), transparent: true, opacity: 0.45, depthTest: false, depthWrite: false, side: T3.BackSide });
   S.actors = A; S.actorsHole = h;
