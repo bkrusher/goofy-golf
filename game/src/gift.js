@@ -115,7 +115,6 @@ function trapProblem(h, x, y) {      // null when a trap can go here, otherwise 
   }
   if (Math.hypot(x - h.tee[0], y - h.tee[1]) < 2.4) return 'TOO CLOSE TO THE TEE';
   if (Math.hypot(x - h.hole[0], y - h.hole[1]) < 2.0) return 'TOO CLOSE TO THE CUP';
-  for (const t of S.traps) if (Math.hypot(x - t.x, y - t.y) < R * 2.2) return 'TOO CLOSE TO A TRAP';
   return null;
 }
 function trapTap(x, y) {

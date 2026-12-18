@@ -56,22 +56,29 @@ function trapAt(h, x, y) {
 function physCell(h, x, y) {
   const c = cellAt(h, x, y);
   if (!h.traps || !h.traps.length || c === '#' || c === '~' || c === 'l') return c;
-  const t = trapAt(h, x, y); if (!t || (PRED && !t.found)) return c;
-  return TRAPS[t.type].cell || c;
+  for (const t of h.traps) {
+    if (!TRAPS[t.type].cell || (PRED && !t.found)) continue;
+    if ((x - t.x) * (x - t.x) + (y - t.y) * (y - t.y) < t.r * t.r) return TRAPS[t.type].cell;
+  }
+  return c;
 }
 function trapStep(h, b, dt) {
-  const t = trapAt(h, b.x, b.y); if (!t || b.z > 0.45) return;
-  const T = TRAPS[t.type], used = b.tUsed || (b.tUsed = []);
-  if (!t.found) { t.found = true; evt('trap', { x: b.x, y: b.y, type: t.type, by: t.by }); }
-  if (b.state !== 'roll') return;
-  if (t.type === 'glue') { const k = Math.exp(-16 * dt); b.vx *= k; b.vy *= k; return; }
-  if (used.includes(t)) return;
-  if (t.type === 'banana') {
-    used.push(t); const sp = Math.max(Math.hypot(b.vx, b.vy), 3.2) * 1.05, a = Math.atan2(b.vy, b.vx) + (Math.random() < 0.5 ? -1 : 1) * rnd(1.1, 1.9);
-    b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; evt('trapfx', { x: b.x, y: b.y, type: 'banana' });
-  } else if (t.type === 'boing') {
-    used.push(t); const sp = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx) + rnd(-0.5, 0.5);
-    b.vx = Math.cos(a) * sp * 0.6; b.vy = Math.sin(a) * sp * 0.6; b.state = 'air'; b.vz = Math.max(5.5, sp * 0.8); b.z = 0.03; evt('trapfx', { x: b.x, y: b.y, type: 'boing' });
+  if (b.z > 0.45) return;
+  const used = b.tUsed || (b.tUsed = []);
+  for (const t of h.traps) {      // traps may overlap: every one under the ball applies
+    if ((b.x - t.x) * (b.x - t.x) + (b.y - t.y) * (b.y - t.y) >= t.r * t.r) continue;
+    if (!t.found) { t.found = true; evt('trap', { x: b.x, y: b.y, type: t.type, by: t.by }); }
+    if (b.state !== 'roll') continue;
+    if (t.type === 'glue') { const k = Math.exp(-16 * dt); b.vx *= k; b.vy *= k; continue; }
+    if (used.includes(t)) continue;
+    if (t.type === 'banana') {
+      used.push(t); const sp = Math.max(Math.hypot(b.vx, b.vy), 3.2) * 1.05, a = Math.atan2(b.vy, b.vx) + (Math.random() < 0.5 ? -1 : 1) * rnd(1.1, 1.9);
+      b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; evt('trapfx', { x: b.x, y: b.y, type: 'banana' });
+    } else if (t.type === 'boing') {
+      used.push(t); const sp = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx) + rnd(-0.5, 0.5);
+      b.vx = Math.cos(a) * sp * 0.6; b.vy = Math.sin(a) * sp * 0.6; b.state = 'air'; b.vz = Math.max(5.5, sp * 0.8); b.z = 0.03; evt('trapfx', { x: b.x, y: b.y, type: 'boing' });
+      return;
+    }
   }
 }
 function cellAt(h, x, y) {
