@@ -151,7 +151,7 @@ function starIcon(x, y, r, col = '#ffd23a') {
 function drawArch(dt) {
   menuBackdrop(dt);
   const step = G.selStep, who = CHARS[G.sel[step]].name;
-  bannerTitle(G.mode > 1 ? `P${step + 1}: PICK AN ARCHETYPE` : 'PICK AN ARCHETYPE', 6, `${who}'S PLAY STYLE`);
+  bannerTitle('PICK AN ARCHETYPE', 6, `${who}'S PLAY STYLE`);
   ARCH_IDS.forEach((id, i) => {
     const A = ARCH[id], x = 10, y = 38 + i * 61, w = 160, h = 58;
     button('a' + id, x, y, w, h, '', () => {
@@ -167,7 +167,7 @@ function drawArch(dt) {
 function drawBallPick(dt) {
   menuBackdrop(dt);
   const step = G.selStep;
-  bannerTitle(G.mode > 1 ? `P${step + 1}: PICK A BALL` : 'PICK A BALL', 6, 'PUTTS ALWAYS ROLL NORMAL');
+  bannerTitle('PICK A BALL', 6, CHARS[G.sel[step]].name + ': PUTTS ALWAYS ROLL NORMAL');
   BALL_IDS.forEach((id, i) => {
     const B = BALLS[id], x = 10, y = 38 + i * 61, w = 160, h = 58;
     button('b' + id, x, y, w, h, '', () => {
@@ -197,7 +197,7 @@ function drawSelect(dt) {
     button('c' + c, cx - 38, base + 4, 76, 20, CHARS[c].name, () => { if (taken) return; G.sel[step] = c; G.selPhase = 'arch'; },
       { fill: taken ? '#cfc8bc' : CHARS[c].col, sc: 1 });
     UI.rects.push({ id: 'c' + c, x: cx - 40, y: base - 88, w: 80, h: 92, fn: UI.rects[UI.rects.length - 1].fn });
-    drawText(taken ? `P${takenBy + 1} PICKED` : TAGS[i], cx, base + 28, { al: 'c', col: '#fff', ol: NAVY });
+    drawText(taken ? `${CHARS[c].name} TAKEN` : TAGS[i], cx, base + 28, { al: 'c', col: '#fff', ol: NAVY });
   });
   button('back', 8, 296, 50, 16, 'BACK', () => { if (step === 0) setState('mode'); else { G.selStep = step - 1; G.selPhase = 'ball'; } }, { fill: '#e8e0d0' });
   soundButtons(140, 296);

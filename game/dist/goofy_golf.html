@@ -628,6 +628,7 @@ function makeHole(idx, weather, num) {
   h.birds.forEach(b => updateBirdPos(b));
   h.walkers.forEach(w => updateWalkerPos(w));
   updateGates(h, 0); updateMoles(h);
+  h.hedges = genHedges(h);
   return h;
 }
 function updateWalkerPos(w) {
@@ -769,6 +770,7 @@ function stepBall(h, b, dt) {
     }
   }
   b.rot += Math.hypot(b.vx, b.vy) * dt;
+  if (h.hedges.length && b.state !== 'dead') hedgeHits(h, b);
   // walls (only low shots; skip when the ball is already out in the void)
   if (b.z < 0.68 && cellAt(h, b.x, b.y) !== '#') resolveWalls(h, b);
   if (b.z < 0.68 && !PRED) obstacleHits(h, b, dt);
@@ -792,6 +794,38 @@ function stepBall(h, b, dt) {
   } else { b.beltT = 0; b.slipT = 0; }
 }
 
+// tall hedges: a wall of trees too high to fly over, with one gap near a fairway edge, so the ball has to be shaped round it
+const HEDGE_H = 5.5, HEDGE_R = 0.55;
+function genHedges(h) {
+  const out = [], tx = h.tee[0], ty = h.tee[1], hx = h.hole[0], hy = h.hole[1], L = Math.hypot(hx - tx, hy - ty);
+  if (L * YPU < 330 || h.idx % 2 !== 1) return out;
+  const ux = (hx - tx) / L, uy = (hy - ty) / L, px = -uy, py = ux, bad = c => c === '#' || c === '~' || c === 'l';
+  for (let t = 0; t <= L; t += 0.25) if (bad(cellAt(h, tx + ux * t, ty + uy * t))) return out;      // only holes with a clean straight line
+  for (const dd of [9, 8, 10, 7.5, 11]) {      // about 100 to 150 yards out, inside a drive
+    const cx = tx + ux * dd, cy = ty + uy * dd;
+    const ext = s => { let w = 0; for (; w < 11; w += 0.25) { const c = cellAt(h, cx + px * s * w, cy + py * s * w); if (bad(c) || c === 'g') break; } return w; };
+    const wl = ext(-1), wr = ext(1), W = wl + wr;
+    if (Math.max(wl, wr) < 5.4) continue;      // need a fairway wide enough that the gap sits well off the straight line
+    const gap = 2.4, a = -wl - 0.3, b = wr + 0.3, side = wr >= wl ? 1 : -1, g0 = side > 0 ? 2.6 : -2.6 - gap, g1 = g0 + gap;      // gap about 40 to 70 yards off the straight line, on the wider side
+    for (let o = a; o <= b; o += 0.7) { if (o > g0 && o < g1) continue; out.push({ x: cx + px * o, y: cy + py * o, r: HEDGE_R, hgt: HEDGE_H }); }
+    break;
+  }
+  return out;
+}
+function hedgeHits(h, b) {
+  for (const m of h.hedges) {
+    if (b.z > m.hgt) continue;
+    const dx = b.x - m.x, dy = b.y - m.y, d = Math.hypot(dx, dy), rr = m.r + BR;
+    if (d < rr) {
+      const nx = d > 1e-4 ? dx / d : 0, ny = d > 1e-4 ? dy / d : 1, vn = b.vx * nx + b.vy * ny;
+      b.x = m.x + nx * rr; b.y = m.y + ny * rr;
+      if (vn < 0) { b.vx -= 1.3 * vn * nx; b.vy -= 1.3 * vn * ny; }
+      b.vx *= 0.5; b.vy *= 0.5; b.wallHits++;
+      if (!PRED && (!m.cd || m.cd <= 0)) { m.cd = 0.2; evt('bumper', { x: m.x, y: m.y }); }
+    }
+    if (m.cd > 0) m.cd -= 0.01;
+  }
+}
 function resolveWalls(h, b) {
   const R = BR, T = 0.15, cs = h.cs, cx = Math.floor(b.x / cs), cy = Math.floor(b.y / cs);
   for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iy = cy - 1; iy <= cy + 1; iy++) {
@@ -1013,9 +1047,14 @@ function launchVel(h, b, clubIdx, power, dir) {      // velocity of a shot from 
   return { vx: Math.cos(dir) * sp, vy: Math.sin(dir) * sp, vz: 0 };
 }
 // preview: where would this shot go (no error, no obstacles)?  path = flight arc, land = first touchdown, rest = where it stops
+// shot shape: the player can bend a long club's flight. Draw curves left, fade curves right (shape +1 = draw, -1 = fade, 0 = straight)
+const SHAPE_TH = 0.5, SHAPE_COST = 0.06;      // total turn of the flight (radians) and the share of distance given up for a shaped shot
+function shapeOf(p, clubIdx) { return (CLUBS[clubIdx].air && p && p.shape) || 0; }
+function shapePw(p, clubIdx) { const s = shapeOf(p, clubIdx); return s ? 1 - SHAPE_COST * (p.arch === 'sniper' ? 0.5 : 1) : 1; }      // sniper loses half as much
+function shapeRate(s, vz) { return s ? s * SHAPE_TH / Math.max(0.4, 2 * vz / GRAV) : 0; }      // turn per second, spread over the whole flight
 function predictShot(h, p, clubIdx, power, dir) {
-  const C = CLUBS[clubIdx], b0 = p.ball, v = launchVel(h, b0, clubIdx, power, dir);
-  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, bl: C.air ? MOD.ball || BALLS.standard : BALLS.standard, skips: 0, curve: 0, keep: C.keep * (C.air && MOD.ball ? MOD.ball.keep : 1), gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
+  const C = CLUBS[clubIdx], b0 = p.ball, v = launchVel(h, b0, clubIdx, power * shapePw(p, clubIdx), dir);
+  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, bl: C.air ? MOD.ball || BALLS.standard : BALLS.standard, skips: 0, curve: shapeRate(shapeOf(p, clubIdx), v.vz), keep: C.keep * (C.air && MOD.ball ? MOD.ball.keep : 1), gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
   const path = [], dt = 0.01; let land = null, tAir = 0, tLand = 0;
   PRED = true;
   try {
@@ -1049,7 +1088,7 @@ function launchBall(h, p, clubIdx, power, dir, dial) {
   }
   const ang = dir + errDeg * Math.PI / 180;
   b.club = C.id; b.lofted = C.air; b.bounces = 0; b.wallHits = 0; b.lip = false; b.grace = []; b.beltT = 0; b.vzs = undefined;
-  let v = launchVel(h, b, clubIdx, pw, ang), air = C.air;
+  let v = launchVel(h, b, clubIdx, pw * shapePw(p, clubIdx), ang), air = C.air;
   if (dial && dial.topped) {      // over-swung: the ball is topped and dribbles about 10 yards along the ground
     const fr = FR[cellAt(h, b.x, b.y)] || FR['.'], wf = WEATHER[h.weather].fr, f0 = fr[0] * wf, f1 = fr[1] * wf, Dd = 10 / YPU;
     let lo = 0.1, hi = 6; for (let i = 0; i < 30; i++) { const s = (lo + hi) / 2, d = s / f1 - f0 / (f1 * f1) * Math.log(1 + f1 * s / f0); if (d < Dd) lo = s; else hi = s; }
@@ -1057,7 +1096,7 @@ function launchBall(h, p, clubIdx, power, dir, dial) {
   }
   b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.bl = air ? MOD.ball || BALLS.standard : BALLS.standard; b.skips = 0; b.tUsed = [];      // putts and topped shots always use the standard ball
   b.keep = (C.keep || 0.5) * (air ? MOD.roll : 1) * b.bl.keep; b.gk = C.gk || 1; b.hop = Math.max((C.hop || 0) * b.bl.hopm, b.bl.hop);
-  b.curve = b.bl.curve ? (Math.random() < 0.5 ? -1 : 1) * rnd(0.15, 0.3) : 0;
+  b.curve = (b.bl.curve ? (Math.random() < 0.5 ? -1 : 1) * rnd(0.15, 0.3) : 0) + (air ? shapeRate(shapeOf(p, clubIdx), v.vz) : 0);
   if (air) { b.state = 'air'; b.z = 0.01; } else { b.state = 'roll'; b.z = 0; }
   // don't get bonked by things we're already standing on
   for (const s of h.sweepers) if (sweepClosest(s, b).d < 0.5 + s.rad + BR) b.grace.push(s);
@@ -1215,6 +1254,7 @@ const CHARS = {
   bao: { name: 'BAO', col: '#6aa8ff', quip: 'STEAMED UP' },
 };
 const CHAR_IDS = ['mochi', 'waffle', 'pickle', 'bao'];
+function pnm(i) { return (G.sel && G.sel[i] && CHARS[G.sel[i]]) ? CHARS[G.sel[i]].name : (G.players && G.players[i]) ? G.players[i].name : 'P' + (i + 1); }   // a player's label = the golfer they picked
 const ANIM_ROW = { idle: 0, swing: 1, facepalm: 2, flipoff: 3, moon: 4, krump: 5 };
 const ANIM_N = { idle: 2, swing: 4, facepalm: 4, flipoff: 4, moon: 4, krump: 8 };
 const ANIM_FPS = { idle: 2.2, swing: 6, facepalm: 5, flipoff: 6, moon: 6, krump: 10 };
@@ -1367,8 +1407,8 @@ function autoClub(p) {
   p.club = pick;
 }
 function beginAim() {
-  const p = cur(); setState('aim'); G.drag = null; applyMod(p); autoClub(p); G.aimPred = null; G.scout = true; G.camFree = false; G.pan = null; G.zoomT = 1;
-  if (G.players.length > 1) { Snd.ding(); toast(`P${p.id + 1}  ${p.name}'S TURN`, p.col); }
+  const p = cur(); setState('aim'); G.drag = null; p.shape = 0; applyMod(p); autoClub(p); G.aimPred = null; G.scout = true; G.camFree = false; G.pan = null; G.zoomT = 1;
+  if (G.players.length > 1) { Snd.ding(); toast(`${p.name}'S TURN`, p.col); }
 }
 function toast(text, col) { G.toast = { text, col: col || YEL, t: 0 }; }
 function aimInfo() {
@@ -1814,7 +1854,7 @@ function drawGolfer(p, h) {
     ctx.fillStyle = NAVY; ctx.fillRect(Math.round(sx) - 5, Math.round(by) - 1, 11, 7);
     ctx.fillStyle = p.col; ctx.fillRect(Math.round(sx) - 4, Math.round(by), 9, 5);
     ctx.fillStyle = NAVY; ctx.fillRect(Math.round(sx) - 1, Math.round(by) + 6, 3, 3); ctx.fillRect(Math.round(sx), Math.round(by) + 9, 1, 1);
-    drawText('P' + (p.id + 1), sx + 1, by - 1, { al: 'c', col: NAVY });
+    drawText(pnm(p.id), sx + 1, by - 1, { al: 'c', col: NAVY });
   }
 }
 function drawAim(h, p) {
@@ -2013,7 +2053,7 @@ function drawHud() {
   drawText(`HOLE ${h.num}/${G.holes.length}  PAR ${h.spec.par}`, 11, 9, { col: NAVY });
   if (G.players.length > 1) {
     ctx.fillStyle = NAVY; ctx.fillRect(10, 20, 5, 9); ctx.fillStyle = p.col; ctx.fillRect(11, 21, 3, 7);
-    drawText(`P${p.id + 1} ${p.name}  STK ${p.strokes}`, 18, 21, { col: '#8a6bb0' });
+    drawText(`${p.name}  STK ${p.strokes}`, 18, 21, { col: '#8a6bb0' });
   } else drawText(`STROKE ${p.strokes}`, 11, 21, { col: '#8a6bb0' });
   // weather + wind
   hudDraw('weather_' + h.weather, 131, 7);
@@ -2030,6 +2070,13 @@ function drawHud() {
   button('map', 46, 38, 30, 14, 'MAP', () => { if (G.state === 'aim') { Snd.pop(); mapOpen(); } }, { fill: '#f0e8d8' });
   if (!(G.drag && G.state === 'aim')) drawHoleHint(h);
   drawCancelZone();
+  if (G.state === 'aim' && !G.drag && CLUBS[p.club].air) {      // shape pad: draw / straight / fade (long clubs only)
+    [['DRAW', 1, 5], ['STR', 0, 33], ['FADE', -1, 53 + 5]].forEach(([lb, v, px], k) => {
+      const x = 5 + k * 29, sel = (p.shape || 0) === v;
+      button('shape' + k, x, 55, 27, 13, lb, () => { p.shape = v; G.aimPred = null; Snd.pop(); }, { fill: sel ? YEL : '#f0e8d8', sc: 1 });
+    });
+    if (p.shape) drawText((p.shape > 0 ? 'DRAW CURVES LEFT' : 'FADE CURVES RIGHT') + (p.arch === 'sniper' ? '  -3% YDS' : '  -6% YDS'), 5, 70, { col: NAVY, ol: '#fff' });
+  }
   // bottom bar
   panel(5, 291, 170, 25);
   if (G.players.length > 1) { ctx.fillStyle = p.col; ctx.fillRect(6, 292, 168, 2); }
@@ -2110,7 +2157,7 @@ function drawBanner(dt) {
   const enter = ease(clamp(t / 0.35, 0, 1));
   bigDraw(p.ch, anim, animFrame(anim, Math.max(0, t - 0.1)), 90, cy + hopY + (1 - enter) * 120, 2, false);
   // stats line
-  const nm = G.players.length > 1 ? `P${p.id + 1} ${p.name}` : p.name;
+  const nm = G.players.length > 1 ? p.name : p.name;
   panel(90 - 62, 262, 124, 14, CREAM); drawText(`${nm}  ${B.kind === 'pick' ? 'MAXED OUT' : B.score + (B.score === 1 ? ' STROKE' : ' STROKES')}`, 90, 266, { al: 'c', col: NAVY });
   if (t > 1.0) drawText('TAP TO CONTINUE', 90, 292, { al: 'c', col: '#fff', a: 0.55 + 0.45 * Math.sin(t * 6) });
 }
@@ -2128,9 +2175,7 @@ function drawCard(dt) {
   const cy = dense ? 62 : comp ? 68 : 82;
   G.players.forEach((q, i) => {
     miniDraw(q.ch, 'idle', Math.floor(G.t * 2.2 + i) % 2, colX[i], cy, false);
-    if (pc === 3) drawText('P' + (i + 1), colX[i], cy + 4, { al: 'c', col: NAVY });
-    else drawText(q.name, colX[i], cy + 4, { al: 'c', col: NAVY });
-    if (pc === 2) drawText('P' + (i + 1), colX[i], cy + 14, { al: 'c', col: '#8a6bb0' });
+    drawText(q.name, colX[i], cy + 4, { al: 'c', col: NAVY });
   });
   const hy = dense ? 79 : comp ? 88 : 100;
   drawText('HOLE', 14, hy, { col: '#8a6bb0' }); drawText('PAR', 70, hy, { col: '#8a6bb0' });
@@ -2167,7 +2212,7 @@ function drawCard(dt) {
   });
   if (pc > 1) {
     const tt = G.players.map(q => q.total), mn = Math.min(...tt), ld = tt.map((v, i) => v === mn ? i : -1).filter(i => i >= 0), rest = tt.filter(v => v !== mn);
-    const lead = ld.length === pc ? 'ALL SQUARE!' : ld.length === 1 ? `P${ld[0] + 1} LEADS BY ${Math.min(...rest) - mn}` : `${ld.map(i => 'P' + (i + 1)).join(' ')} TIED LEAD`;
+    const lead = ld.length === pc ? 'ALL SQUARE!' : ld.length === 1 ? `${pnm(ld[0])} LEADS BY ${Math.min(...rest) - mn}` : `${ld.map(i => pnm(i)).join(' ')} TIED LEAD`;
     drawText(lead, 90, ty + 32, { al: 'c', col: '#8a6bb0' });
   }
   if (G.card.t > 0.7) drawText(done ? 'TAP FOR RESULTS' : 'TAP FOR NEXT HOLE', 90, dense ? 309 : comp ? 288 : 268, { al: 'c', col: comp ? '#fff' : NAVY, ol: comp ? NAVY : undefined, a: 0.55 + 0.45 * Math.sin(G.t * 6) });
@@ -2186,7 +2231,7 @@ function drawFinal(dt) {
     const n3 = P.length === 3;
     if (F.winner >= 0) {
       const w = P[F.winner], rest = P.map((q, i) => i).filter(i => i !== F.winner).sort((x, y) => F.tot[x] - F.tot[y] || x - y);
-      drawText(`P${F.winner + 1} WINS!`, 90, 20, { al: 'c', sc: fitSc(`P${F.winner + 1} WINS!`), col: rainbow(G.t, 0), ol: NAVY, sh: 'rgba(0,0,0,.4)', s: spring });
+      drawText(`${pnm(F.winner)} WINS!`, 90, 20, { al: 'c', sc: fitSc(`${pnm(F.winner)} WINS!`), col: rainbow(G.t, 0), ol: NAVY, sh: 'rgba(0,0,0,.4)', s: spring });
       drawText(`${w.name} TAKES THE TROPHY`, 90, 56, { al: 'c', col: '#fff', ol: NAVY });
       ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(66, 176, 30, 7, 0, 0, 6.2832); ctx.fill();
       const wa = Math.floor(G.t / 3) % 2 ? 'moon' : 'krump'; bigDraw(w.ch, wa, animFrame(wa, G.t), 66, 174, 2, false);
@@ -2203,7 +2248,7 @@ function drawFinal(dt) {
     }
     const rowsH = P.length * 12 + 10, py = 214 - (P.length - 2) * 8;
     panel(14, py, 152, rowsH, CREAM);
-    P.forEach((q, i) => { const ry = py + 6 + i * 12; drawText(`P${i + 1} ${q.name}`, 22, ry, { col: NAVY }); const wc = (F.winners ? F.winners.includes(i) : i === F.winner) && F.winner >= 0 ? '#2f9e6a' : NAVY; drawText(String(q.total), 84, ry, { col: wc }); if (G.holes.length <= 6) drawText(q.scores.join('-'), 160, ry, { al: 'r', col: NAVY }); });
+    P.forEach((q, i) => { const ry = py + 6 + i * 12; drawText(`${q.name}`, 22, ry, { col: NAVY }); const wc = (F.winners ? F.winners.includes(i) : i === F.winner) && F.winner >= 0 ? '#2f9e6a' : NAVY; drawText(String(q.total), 84, ry, { col: wc }); if (G.holes.length <= 6) drawText(q.scores.join('-'), 160, ry, { al: 'r', col: NAVY }); });
   } else {
     const q = P[0], d = F.tot[0] - F.par, an = d <= 1 ? (d <= -2 ? 'moon' : 'krump') : (d >= 6 ? 'flipoff' : 'facepalm');
     const title = d <= -3 ? 'LEGEND!' : d <= -1 ? 'UNDER PAR!' : d === 0 ? 'PAR ROUND!' : d <= 3 ? 'NOT BAD!' : 'OOF!';
@@ -2293,7 +2338,7 @@ function drawCancelZone() {
   ctx.strokeStyle = NAVY; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5); ctx.moveTo(x + 5, y - 5); ctx.lineTo(x - 5, y + 5); ctx.stroke();
   ctx.strokeStyle = over ? '#fff' : CREAM; ctx.lineWidth = 2; ctx.stroke();
   ctx.restore();
-  drawText(over ? 'RELEASE TO CANCEL' : (G.players.length > 1 ? `P${cur().id + 1} SHOT  DRAG HERE TO CANCEL` : 'DRAG HERE TO CANCEL'), x, y + r + 5, { al: 'c', col: over ? '#fff' : CREAM, ol: NAVY, a: over ? 1 : 0.7 + 0.3 * pulse });
+  drawText(over ? 'RELEASE TO CANCEL' : (G.players.length > 1 ? `${cur().name} SHOT  DRAG HERE TO CANCEL` : 'DRAG HERE TO CANCEL'), x, y + r + 5, { al: 'c', col: over ? '#fff' : CREAM, ol: NAVY, a: over ? 1 : 0.7 + 0.3 * pulse });
 }
 
 // ---------- mulligan prompt ----------
@@ -2305,7 +2350,7 @@ function drawMully() {
   panel(14, 118, 152, 74, CREAM);
   ctx.fillStyle = '#ffd0a0'; ctx.fillRect(15, 119, 150, 13);
   drawText('MULLIGAN!', 90, 122, { al: 'c', col: NAVY });
-  drawText(`P${p.id + 1}  USE YOUR FREE REDO?`, 90, 137, { al: 'c', col: NAVY });
+  drawText(`${p.name}  USE YOUR FREE REDO?`, 90, 137, { al: 'c', col: NAVY });
   drawText('SHOT AND STROKE UNDONE', 90, 147, { al: 'c', col: '#8a6bb0' });
   button('mullyredo', 22, 160, 66, 24, 'REDO IT', mullyRedo, { fill: '#9fe8b0' });
   button('mullykeep', 92, 160, 66, 24, 'KEEP IT', mullyKeep, { fill: '#ffe278' });
@@ -2319,7 +2364,7 @@ function drawMarkers3D(h) {
   ctx.fillStyle = NAVY; ctx.fillRect(Math.round(sx) - 5, Math.round(by) - 1, 11, 7);
   ctx.fillStyle = p.col; ctx.fillRect(Math.round(sx) - 4, Math.round(by), 9, 5);
   ctx.fillStyle = NAVY; ctx.fillRect(Math.round(sx) - 1, Math.round(by) + 6, 3, 3); ctx.fillRect(Math.round(sx), Math.round(by) + 9, 1, 1);
-  drawText('P' + (p.id + 1), sx + 1, by - 1, { al: 'c', col: NAVY });
+  drawText(pnm(p.id), sx + 1, by - 1, { al: 'c', col: NAVY });
 }
 
 'use strict';
@@ -2659,11 +2704,11 @@ const archOf = p => (p && ARCH[p.arch]) || ARCH.balanced;
 const BALLS = {
   standard: { name: 'STANDARD', fill: '#e8e0d0', dist: [1, 1, 1, 1], keep: 1, be: 1, hop: 0, hopm: 1, hopN: 2, wind: 1, curve: false, skip: false,
     lines: ['THE NORMAL BALL', 'NO BOOSTS', 'NO PENALTIES'] },
-  disco: { name: 'DISCO BALL', fill: '#e9b6ff', dist: [1, 1, 1, 1], keep: 1.1, be: 1.3, hop: 0.5, hopm: 1, hopN: 5, wind: 1, curve: false, skip: true,
+  disco: { name: 'DISCO BALL', fill: '#d98cff', dist: [1, 1, 1, 1], keep: 1.1, be: 1.3, hop: 0.5, hopm: 1, hopN: 5, wind: 1, curve: false, skip: true,
     lines: ['+ SKIPS OVER WATER', '+ HOPS BETWEEN LANDINGS', '- HOPS IN ODD DIRECTIONS'] },
-  dizzy: { name: 'DIZZY BALL', fill: '#ffc4e6', dist: [1.12, 1.12, 1.1, 1], keep: 1, be: 1, hop: 0, hopm: 1, hopN: 2, wind: 1, curve: true, skip: false,
+  dizzy: { name: 'DIZZY BALL', fill: '#ff9ad0', dist: [1.12, 1.12, 1.1, 1], keep: 1, be: 1, hop: 0, hopm: 1, hopN: 2, wind: 1, curve: true, skip: false,
     lines: ['+ 12% MORE YARDS', '- RANDOM CURVE EACH SHOT'] },
-  lead: { name: 'LEAD BALL', fill: '#b9c2d6', dist: [0.85, 0.85, 1, 1], keep: 0.45, be: 0.5, hop: 0, hopm: 0, hopN: 2, wind: 0, curve: false, skip: false,
+  lead: { name: 'LEAD BALL', fill: '#8fa6ff', dist: [0.85, 0.85, 1, 1], keep: 0.45, be: 0.5, hop: 0, hopm: 0, hopN: 2, wind: 0, curve: false, skip: false,
     lines: ['+ IGNORES WIND', '+ STICKS WHERE IT LANDS', '- 15% DRIVER + IRON YDS'] },
 };
 const BALL_IDS = ['standard', 'disco', 'dizzy', 'lead'];
@@ -2754,7 +2799,7 @@ function drawTrapSetup(dt) {
   drawText('SECRET TRAPS!', 90, 17, { al: 'c', col: '#fff', ol: NAVY });
   if (S.phase === 'away') {
     miniDraw(q.ch, 'idle', Math.floor(G.t * 2.2) % 2, 90, 90, false);
-    drawText(`P${pid + 1} ${q.name}`, 90, 98, { al: 'c', col: NAVY });
+    drawText(`${q.name}`, 90, 98, { al: 'c', col: NAVY });
     drawText('SET A SECRET TRAP', 90, 110, { al: 'c', col: '#8a6bb0' });
     drawText('EVERYONE ELSE', 90, 138, { al: 'c', sc: 1, col: NAVY }); drawText('LOOK AWAY!', 90, 150, { al: 'c', sc: 2, col: '#d8506c' });
     ctx.fillStyle = NAVY; ctx.fillRect(14, 184, 152, 38); ctx.fillStyle = T.col; ctx.fillRect(16, 186, 148, 34);
@@ -2764,7 +2809,7 @@ function drawTrapSetup(dt) {
     return;
   }
   const B = mapBox(h), AX = 9, AY = 48, AW = 162, AH = 170;
-  drawText(`P${pid + 1}: ${T.name}`, 90, 33, { al: 'c', col: NAVY });
+  drawText(`${pnm(pid)}: ${T.name}`, 90, 33, { al: 'c', col: NAVY });
   const ppu = Math.min(AW / (B.x1 - B.x0), AH / (B.y1 - B.y0)), mw = Math.ceil((B.x1 - B.x0) * ppu), mh = Math.ceil((B.y1 - B.y0) * ppu);
   const mx = Math.round(AX + (AW - mw) / 2), my = Math.round(AY + (AH - mh) / 2);
   G.trapMap = { x: mx, y: my, w: mw, h: mh, ppu };
@@ -2822,7 +2867,7 @@ function drawGiftFront(x, y, w, h, gid, owner) {
   drawText(d.kind === 'boost' ? '+' : '-', x + w / 2, y + iy + 3, { al: 'c', sc: 2, col: NAVY });
   const words = d.name.split(' ');
   words.forEach((wd, i) => drawText(wd, x + w / 2, y + wy + i * ws, { al: 'c', col: NAVY }));
-  drawText('P' + (owner + 1) + ' DREW', x + w / 2, y + h - (h < 90 ? 10 : 12), { al: 'c', col: '#8a6bb0' });
+  drawText(pnm(owner) + ' DREW', x + w / 2, y + h - (h < 90 ? 10 : 12), { al: 'c', col: '#8a6bb0' });
 }
 
 function drawGift(dt) {
@@ -2835,7 +2880,7 @@ function drawGift(dt) {
   if (g.step === 0) {
     const pid = g.order[g.who], q = G.players[pid];
     miniDraw(q.ch, 'idle', Math.floor(G.t * 2.2) % 2, 90, 56, false);
-    drawText(`P${pid + 1} ${q.name}: PICK 2 CARDS`, 90, 63, { al: 'c', col: NAVY });
+    drawText(`${q.name}: PICK 2 CARDS`, 90, 63, { al: 'c', col: NAVY });
     drawText(g.who === 0 ? 'BEHIND GOES FIRST' : 'WHO KNOWS WHAT IS INSIDE?', 90, 73, { al: 'c', col: '#8a6bb0' });
     const row = (label, y0, picked, tag, fn, hid) => {
       drawText(label, 90, y0 - 11, { al: 'c', col: hid ? '#d8506c' : '#2f9e6a' });
@@ -2848,7 +2893,7 @@ function drawGift(dt) {
     row('1 PICK A GIFT', 96, g.pick[pid], 'GIFT', giftPick, false);
     row('2 PICK A SECRET TRAP', 184, g.tpick[pid], 'TRAP', trapPick, true);
     drawText(g.pick[pid] !== null && g.tpick[pid] === null ? 'NOW PICK A TRAP' : g.tpick[pid] !== null && g.pick[pid] === null ? 'NOW PICK A GIFT' : 'TAP ONE CARD IN EACH ROW', 90, 258, { al: 'c', col: NAVY, a: 0.6 + 0.4 * Math.sin(G.t * 7) });
-    const done = g.order.slice(0, g.who).map(i => `P${i + 1}`);
+    const done = g.order.slice(0, g.who).map(i => pnm(i));
     if (done.length) drawText(`${done.join(' ')} ${done.length > 1 ? 'HAVE' : 'HAS'} CHOSEN`, 90, 272, { al: 'c', col: '#2f9e6a' });
   } else {
     const t = g.t, N = g.result.length, two = N === 2;
@@ -2856,7 +2901,7 @@ function drawGift(dt) {
     for (let i = 0; i < N; i++) {
       const x = x0 + i * gap, y = cy0, w = cw, h = chh, u = clamp((t - 0.35 - i * 0.25) / 0.5, 0, 1), sx = Math.abs(Math.cos(u * Math.PI)), front = u > 0.5;
       ctx.save(); ctx.translate(x + w / 2, 0); ctx.scale(Math.max(0.02, sx), 1); ctx.translate(-(x + w / 2), 0);
-      if (front) drawGiftFront(x, y, w, h, g.result[i].gid, i); else drawCardBack(x, y, w, h, false, 0, 'P' + (i + 1));
+      if (front) drawGiftFront(x, y, w, h, g.result[i].gid, i); else drawCardBack(x, y, w, h, false, 0, pnm(i));
       ctx.restore();
       if (u > 0.5 && u < 0.56) Snd.tick();
     }
@@ -2866,9 +2911,9 @@ function drawGift(dt) {
         const r = g.result[i], d = GIFTS[r.gid], a = Math.min(1, (t - 1.25 - i * 0.3) * 3);
         if (a <= 0) continue; ctx.globalAlpha = a;
         ctx.fillStyle = NAVY; ctx.fillRect(10, y, 160, rh); ctx.fillStyle = d.col; ctx.fillRect(11, y + 1, 4, rh - 2); ctx.fillStyle = '#fffaf0'; ctx.fillRect(15, y + 1, 154, rh - 2);
-        drawText(`P${i + 1} DREW ${d.name}`, 20, y + (two ? 5 : 3), { col: NAVY });
+        drawText(`${pnm(i)} DREW ${d.name}`, 20, y + (two ? 5 : 3), { col: NAVY });
         drawText(d.desc, 20, y + l1 - (two ? 0 : 1), { col: d.kind === 'boost' ? '#2f9e6a' : '#d8506c' });
-        drawText(d.kind === 'boost' ? `HELPS P${i + 1} NEXT HOLE` : `HITS ${r.targets.map(k => 'P' + (k + 1)).join(' AND ')} NEXT HOLE`, 20, y + l2, { col: '#8a6bb0' });
+        drawText(d.kind === 'boost' ? `HELPS ${pnm(i)} NEXT HOLE` : `HITS ${r.targets.map(k => pnm(k)).join(' AND ')} NEXT HOLE`, 20, y + l2, { col: '#8a6bb0' });
         ctx.globalAlpha = 1; y += rs;
       }
     }
@@ -4161,6 +4206,12 @@ function buildBumper(b) {
   return g;
 }
 
+function buildHedgeTree(m, k) {
+  const g = new T3.Group(), H = m.hgt, cols = ['#1f9d55', '#17b35e', '#26c46a'];
+  g.add(M(GEO.cyl(0.14, 0.18, 1.2, 8), '#8a5a2b').translateY(0.6));
+  for (let i = 0; i < 4; i++) { const r = 0.95 - i * 0.17, y0 = 0.9 + i * (H - 1.7) / 4, cn = M(GEO.cone(r, (H - 1.2) / 3.2, 10), cols[(k + i) % 3], { ow: 0.02 }); cn.position.y = y0 + (H - 1.2) / 6.4; g.add(cn); }
+  return g;
+}
 // ---------- per-hole actor set ----------
 function buildActors(S, h) {
   const A = { golfers: {}, balls: {}, obs: [] }, D = S.dyn;
@@ -4176,16 +4227,17 @@ function buildActors(S, h) {
   h.walkers.forEach(w => { const g = buildWalker(w.skin); D.add(g); A.obs.push([g, 'walker', w]); const sh = blobShadow(0.36, 0.28); D.add(sh); g.userData.shadow = sh; });
   h.birds.forEach(b => { const g = buildBird(b.color); D.add(g); A.obs.push([g, 'bird', b]); });
   h.bumpers.forEach(b => { const g = buildBumper(b); g.position.set(b.x, at(b.x, b.y), -b.y); D.add(g); A.obs.push([g, 'bumper', b]); });
+  h.hedges.forEach((m, k) => { const g = buildHedgeTree(m, k); g.position.set(m.x, at(m.x, m.y), -m.y); g.rotation.y = k * 1.7; D.add(g); });
   A.ballGeo = GEO.sph(0.2, 22, 16);
-  A.ballMat = std('#ffffff', { roughness: 0.35, emissive: C3('#30303a'), emissiveIntensity: 0.25 });
+  A.ballMat = std('#ffffff', { roughness: 0.35, emissive: C3('#ffffff'), emissiveIntensity: 0.5 });
   // patterned balls: a small painted texture wraps the sphere, so the spin of the ball is visible in flight
   const ballTex = draw => { const c = document.createElement('canvas'); c.width = 64; c.height = 32; draw(c.getContext('2d')); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.magFilter = T3.NearestFilter; return t; };
-  const patMat = (tex, ei) => std('#ffffff', { roughness: 0.4, map: tex, emissive: C3('#ffffff'), emissiveMap: tex, emissiveIntensity: ei });
-  const discoTex = ballTex(x => { for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) & 1 ? '#f4e8ff' : '#b58cf0'; x.fillRect(i * 8, j * 8, 8, 8); } x.fillStyle = '#ffffff'; for (const [a, b] of [[12, 6], [36, 14], [52, 22], [4, 22]]) x.fillRect(a, b, 2, 2); });
-  const dizzyTex = ballTex(x => { x.fillStyle = '#ff4fb8'; x.fillRect(0, 0, 64, 32); x.fillStyle = '#ffffff'; for (let i = -4; i < 12; i++) { x.beginPath(); x.moveTo(i * 8, 0); x.lineTo(i * 8 + 4, 0); x.lineTo(i * 8 + 4 + 32, 32); x.lineTo(i * 8 + 32, 32); x.fill(); } });
-  const leadTex = ballTex(x => { x.fillStyle = '#272b38'; x.fillRect(0, 0, 64, 32); x.fillStyle = '#4a5268'; for (let i = 0; i < 8; i++) x.fillRect(i * 8 + 1, 14, 6, 4); });
-  A.ballMats = { standard: A.ballMat, disco: patMat(discoTex, 0.6), dizzy: patMat(dizzyTex, 0.5), lead: patMat(leadTex, 0.12) };
-  A.ghostMat = new T3.MeshBasicMaterial({ color: C3('#ffffff'), transparent: true, opacity: 0.4, depthTest: false, depthWrite: false });
+  const patMat = (tex, ei) => std('#3a3a3a', { roughness: 0.4, map: tex, emissive: C3('#ffffff'), emissiveMap: tex, emissiveIntensity: ei });
+  const discoTex = ballTex(x => { const cs = ['#ff2bd6', '#00e5ff', '#ffe600', '#7cff3a']; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { x.fillStyle = cs[(i + j * 2) % 4]; x.fillRect(i * 8, j * 8, 8, 8); } x.fillStyle = '#ffffff'; for (const [a, b] of [[12, 6], [36, 14], [52, 22], [4, 22], [28, 26], [58, 4]]) x.fillRect(a, b, 3, 3); });
+  const dizzyTex = ballTex(x => { x.fillStyle = '#ff1f8e'; x.fillRect(0, 0, 64, 32); const cs = ['#ffee00', '#00d8ff']; for (let i = -4; i < 12; i++) { x.fillStyle = cs[i & 1]; x.beginPath(); x.moveTo(i * 8, 0); x.lineTo(i * 8 + 4, 0); x.lineTo(i * 8 + 4 + 32, 32); x.lineTo(i * 8 + 32, 32); x.fill(); } });
+  const leadTex = ballTex(x => { x.fillStyle = '#1b2cff'; x.fillRect(0, 0, 64, 32); x.fillStyle = '#00e0ff'; x.fillRect(0, 12, 64, 8); x.fillStyle = '#ffffff'; for (let i = 0; i < 8; i++) x.fillRect(i * 8 + 2, 14, 4, 4); });
+  A.ballMats = { standard: A.ballMat, disco: patMat(discoTex, 0.95), dizzy: patMat(dizzyTex, 0.95), lead: patMat(leadTex, 0.9) };
+  A.ghostMat = new T3.MeshBasicMaterial({ color: C3('#ffffff'), transparent: true, opacity: 0.14, depthTest: false, depthWrite: false });
   A.ghostOl = new T3.MeshBasicMaterial({ color: C3('#2b2d42'), transparent: true, opacity: 0.45, depthTest: false, depthWrite: false, side: T3.BackSide });
   S.actors = A; S.actorsHole = h;
   return A;
@@ -4503,7 +4555,7 @@ function starIcon(x, y, r, col = '#ffd23a') {
 function drawArch(dt) {
   menuBackdrop(dt);
   const step = G.selStep, who = CHARS[G.sel[step]].name;
-  bannerTitle(G.mode > 1 ? `P${step + 1}: PICK AN ARCHETYPE` : 'PICK AN ARCHETYPE', 6, `${who}'S PLAY STYLE`);
+  bannerTitle('PICK AN ARCHETYPE', 6, `${who}'S PLAY STYLE`);
   ARCH_IDS.forEach((id, i) => {
     const A = ARCH[id], x = 10, y = 38 + i * 61, w = 160, h = 58;
     button('a' + id, x, y, w, h, '', () => {
@@ -4519,7 +4571,7 @@ function drawArch(dt) {
 function drawBallPick(dt) {
   menuBackdrop(dt);
   const step = G.selStep;
-  bannerTitle(G.mode > 1 ? `P${step + 1}: PICK A BALL` : 'PICK A BALL', 6, 'PUTTS ALWAYS ROLL NORMAL');
+  bannerTitle('PICK A BALL', 6, CHARS[G.sel[step]].name + ': PUTTS ALWAYS ROLL NORMAL');
   BALL_IDS.forEach((id, i) => {
     const B = BALLS[id], x = 10, y = 38 + i * 61, w = 160, h = 58;
     button('b' + id, x, y, w, h, '', () => {
@@ -4549,7 +4601,7 @@ function drawSelect(dt) {
     button('c' + c, cx - 38, base + 4, 76, 20, CHARS[c].name, () => { if (taken) return; G.sel[step] = c; G.selPhase = 'arch'; },
       { fill: taken ? '#cfc8bc' : CHARS[c].col, sc: 1 });
     UI.rects.push({ id: 'c' + c, x: cx - 40, y: base - 88, w: 80, h: 92, fn: UI.rects[UI.rects.length - 1].fn });
-    drawText(taken ? `P${takenBy + 1} PICKED` : TAGS[i], cx, base + 28, { al: 'c', col: '#fff', ol: NAVY });
+    drawText(taken ? `${CHARS[c].name} TAKEN` : TAGS[i], cx, base + 28, { al: 'c', col: '#fff', ol: NAVY });
   });
   button('back', 8, 296, 50, 16, 'BACK', () => { if (step === 0) setState('mode'); else { G.selStep = step - 1; G.selPhase = 'ball'; } }, { fill: '#e8e0d0' });
   soundButtons(140, 296);

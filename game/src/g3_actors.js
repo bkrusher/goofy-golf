@@ -197,6 +197,12 @@ function buildBumper(b) {
   return g;
 }
 
+function buildHedgeTree(m, k) {
+  const g = new T3.Group(), H = m.hgt, cols = ['#1f9d55', '#17b35e', '#26c46a'];
+  g.add(M(GEO.cyl(0.14, 0.18, 1.2, 8), '#8a5a2b').translateY(0.6));
+  for (let i = 0; i < 4; i++) { const r = 0.95 - i * 0.17, y0 = 0.9 + i * (H - 1.7) / 4, cn = M(GEO.cone(r, (H - 1.2) / 3.2, 10), cols[(k + i) % 3], { ow: 0.02 }); cn.position.y = y0 + (H - 1.2) / 6.4; g.add(cn); }
+  return g;
+}
 // ---------- per-hole actor set ----------
 function buildActors(S, h) {
   const A = { golfers: {}, balls: {}, obs: [] }, D = S.dyn;
@@ -212,16 +218,17 @@ function buildActors(S, h) {
   h.walkers.forEach(w => { const g = buildWalker(w.skin); D.add(g); A.obs.push([g, 'walker', w]); const sh = blobShadow(0.36, 0.28); D.add(sh); g.userData.shadow = sh; });
   h.birds.forEach(b => { const g = buildBird(b.color); D.add(g); A.obs.push([g, 'bird', b]); });
   h.bumpers.forEach(b => { const g = buildBumper(b); g.position.set(b.x, at(b.x, b.y), -b.y); D.add(g); A.obs.push([g, 'bumper', b]); });
+  h.hedges.forEach((m, k) => { const g = buildHedgeTree(m, k); g.position.set(m.x, at(m.x, m.y), -m.y); g.rotation.y = k * 1.7; D.add(g); });
   A.ballGeo = GEO.sph(0.2, 22, 16);
-  A.ballMat = std('#ffffff', { roughness: 0.35, emissive: C3('#30303a'), emissiveIntensity: 0.25 });
+  A.ballMat = std('#ffffff', { roughness: 0.35, emissive: C3('#ffffff'), emissiveIntensity: 0.5 });
   // patterned balls: a small painted texture wraps the sphere, so the spin of the ball is visible in flight
   const ballTex = draw => { const c = document.createElement('canvas'); c.width = 64; c.height = 32; draw(c.getContext('2d')); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.magFilter = T3.NearestFilter; return t; };
-  const patMat = (tex, ei) => std('#ffffff', { roughness: 0.4, map: tex, emissive: C3('#ffffff'), emissiveMap: tex, emissiveIntensity: ei });
-  const discoTex = ballTex(x => { for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) & 1 ? '#f4e8ff' : '#b58cf0'; x.fillRect(i * 8, j * 8, 8, 8); } x.fillStyle = '#ffffff'; for (const [a, b] of [[12, 6], [36, 14], [52, 22], [4, 22]]) x.fillRect(a, b, 2, 2); });
-  const dizzyTex = ballTex(x => { x.fillStyle = '#ff4fb8'; x.fillRect(0, 0, 64, 32); x.fillStyle = '#ffffff'; for (let i = -4; i < 12; i++) { x.beginPath(); x.moveTo(i * 8, 0); x.lineTo(i * 8 + 4, 0); x.lineTo(i * 8 + 4 + 32, 32); x.lineTo(i * 8 + 32, 32); x.fill(); } });
-  const leadTex = ballTex(x => { x.fillStyle = '#272b38'; x.fillRect(0, 0, 64, 32); x.fillStyle = '#4a5268'; for (let i = 0; i < 8; i++) x.fillRect(i * 8 + 1, 14, 6, 4); });
-  A.ballMats = { standard: A.ballMat, disco: patMat(discoTex, 0.6), dizzy: patMat(dizzyTex, 0.5), lead: patMat(leadTex, 0.12) };
-  A.ghostMat = new T3.MeshBasicMaterial({ color: C3('#ffffff'), transparent: true, opacity: 0.4, depthTest: false, depthWrite: false });
+  const patMat = (tex, ei) => std('#3a3a3a', { roughness: 0.4, map: tex, emissive: C3('#ffffff'), emissiveMap: tex, emissiveIntensity: ei });
+  const discoTex = ballTex(x => { const cs = ['#ff2bd6', '#00e5ff', '#ffe600', '#7cff3a']; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { x.fillStyle = cs[(i + j * 2) % 4]; x.fillRect(i * 8, j * 8, 8, 8); } x.fillStyle = '#ffffff'; for (const [a, b] of [[12, 6], [36, 14], [52, 22], [4, 22], [28, 26], [58, 4]]) x.fillRect(a, b, 3, 3); });
+  const dizzyTex = ballTex(x => { x.fillStyle = '#ff1f8e'; x.fillRect(0, 0, 64, 32); const cs = ['#ffee00', '#00d8ff']; for (let i = -4; i < 12; i++) { x.fillStyle = cs[i & 1]; x.beginPath(); x.moveTo(i * 8, 0); x.lineTo(i * 8 + 4, 0); x.lineTo(i * 8 + 4 + 32, 32); x.lineTo(i * 8 + 32, 32); x.fill(); } });
+  const leadTex = ballTex(x => { x.fillStyle = '#1b2cff'; x.fillRect(0, 0, 64, 32); x.fillStyle = '#00e0ff'; x.fillRect(0, 12, 64, 8); x.fillStyle = '#ffffff'; for (let i = 0; i < 8; i++) x.fillRect(i * 8 + 2, 14, 4, 4); });
+  A.ballMats = { standard: A.ballMat, disco: patMat(discoTex, 0.95), dizzy: patMat(dizzyTex, 0.95), lead: patMat(leadTex, 0.9) };
+  A.ghostMat = new T3.MeshBasicMaterial({ color: C3('#ffffff'), transparent: true, opacity: 0.14, depthTest: false, depthWrite: false });
   A.ghostOl = new T3.MeshBasicMaterial({ color: C3('#2b2d42'), transparent: true, opacity: 0.45, depthTest: false, depthWrite: false, side: T3.BackSide });
   S.actors = A; S.actorsHole = h;
   return A;

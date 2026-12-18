@@ -7,6 +7,7 @@ const CHARS = {
   bao: { name: 'BAO', col: '#6aa8ff', quip: 'STEAMED UP' },
 };
 const CHAR_IDS = ['mochi', 'waffle', 'pickle', 'bao'];
+function pnm(i) { return (G.sel && G.sel[i] && CHARS[G.sel[i]]) ? CHARS[G.sel[i]].name : (G.players && G.players[i]) ? G.players[i].name : 'P' + (i + 1); }   // a player's label = the golfer they picked
 const ANIM_ROW = { idle: 0, swing: 1, facepalm: 2, flipoff: 3, moon: 4, krump: 5 };
 const ANIM_N = { idle: 2, swing: 4, facepalm: 4, flipoff: 4, moon: 4, krump: 8 };
 const ANIM_FPS = { idle: 2.2, swing: 6, facepalm: 5, flipoff: 6, moon: 6, krump: 10 };
@@ -159,8 +160,8 @@ function autoClub(p) {
   p.club = pick;
 }
 function beginAim() {
-  const p = cur(); setState('aim'); G.drag = null; applyMod(p); autoClub(p); G.aimPred = null; G.scout = true; G.camFree = false; G.pan = null; G.zoomT = 1;
-  if (G.players.length > 1) { Snd.ding(); toast(`P${p.id + 1}  ${p.name}'S TURN`, p.col); }
+  const p = cur(); setState('aim'); G.drag = null; p.shape = 0; applyMod(p); autoClub(p); G.aimPred = null; G.scout = true; G.camFree = false; G.pan = null; G.zoomT = 1;
+  if (G.players.length > 1) { Snd.ding(); toast(`${p.name}'S TURN`, p.col); }
 }
 function toast(text, col) { G.toast = { text, col: col || YEL, t: 0 }; }
 function aimInfo() {

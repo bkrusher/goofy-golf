@@ -44,11 +44,11 @@ const archOf = p => (p && ARCH[p.arch]) || ARCH.balanced;
 const BALLS = {
   standard: { name: 'STANDARD', fill: '#e8e0d0', dist: [1, 1, 1, 1], keep: 1, be: 1, hop: 0, hopm: 1, hopN: 2, wind: 1, curve: false, skip: false,
     lines: ['THE NORMAL BALL', 'NO BOOSTS', 'NO PENALTIES'] },
-  disco: { name: 'DISCO BALL', fill: '#e9b6ff', dist: [1, 1, 1, 1], keep: 1.1, be: 1.3, hop: 0.5, hopm: 1, hopN: 5, wind: 1, curve: false, skip: true,
+  disco: { name: 'DISCO BALL', fill: '#d98cff', dist: [1, 1, 1, 1], keep: 1.1, be: 1.3, hop: 0.5, hopm: 1, hopN: 5, wind: 1, curve: false, skip: true,
     lines: ['+ SKIPS OVER WATER', '+ HOPS BETWEEN LANDINGS', '- HOPS IN ODD DIRECTIONS'] },
-  dizzy: { name: 'DIZZY BALL', fill: '#ffc4e6', dist: [1.12, 1.12, 1.1, 1], keep: 1, be: 1, hop: 0, hopm: 1, hopN: 2, wind: 1, curve: true, skip: false,
+  dizzy: { name: 'DIZZY BALL', fill: '#ff9ad0', dist: [1.12, 1.12, 1.1, 1], keep: 1, be: 1, hop: 0, hopm: 1, hopN: 2, wind: 1, curve: true, skip: false,
     lines: ['+ 12% MORE YARDS', '- RANDOM CURVE EACH SHOT'] },
-  lead: { name: 'LEAD BALL', fill: '#b9c2d6', dist: [0.85, 0.85, 1, 1], keep: 0.45, be: 0.5, hop: 0, hopm: 0, hopN: 2, wind: 0, curve: false, skip: false,
+  lead: { name: 'LEAD BALL', fill: '#8fa6ff', dist: [0.85, 0.85, 1, 1], keep: 0.45, be: 0.5, hop: 0, hopm: 0, hopN: 2, wind: 0, curve: false, skip: false,
     lines: ['+ IGNORES WIND', '+ STICKS WHERE IT LANDS', '- 15% DRIVER + IRON YDS'] },
 };
 const BALL_IDS = ['standard', 'disco', 'dizzy', 'lead'];
@@ -139,7 +139,7 @@ function drawTrapSetup(dt) {
   drawText('SECRET TRAPS!', 90, 17, { al: 'c', col: '#fff', ol: NAVY });
   if (S.phase === 'away') {
     miniDraw(q.ch, 'idle', Math.floor(G.t * 2.2) % 2, 90, 90, false);
-    drawText(`P${pid + 1} ${q.name}`, 90, 98, { al: 'c', col: NAVY });
+    drawText(`${q.name}`, 90, 98, { al: 'c', col: NAVY });
     drawText('SET A SECRET TRAP', 90, 110, { al: 'c', col: '#8a6bb0' });
     drawText('EVERYONE ELSE', 90, 138, { al: 'c', sc: 1, col: NAVY }); drawText('LOOK AWAY!', 90, 150, { al: 'c', sc: 2, col: '#d8506c' });
     ctx.fillStyle = NAVY; ctx.fillRect(14, 184, 152, 38); ctx.fillStyle = T.col; ctx.fillRect(16, 186, 148, 34);
@@ -149,7 +149,7 @@ function drawTrapSetup(dt) {
     return;
   }
   const B = mapBox(h), AX = 9, AY = 48, AW = 162, AH = 170;
-  drawText(`P${pid + 1}: ${T.name}`, 90, 33, { al: 'c', col: NAVY });
+  drawText(`${pnm(pid)}: ${T.name}`, 90, 33, { al: 'c', col: NAVY });
   const ppu = Math.min(AW / (B.x1 - B.x0), AH / (B.y1 - B.y0)), mw = Math.ceil((B.x1 - B.x0) * ppu), mh = Math.ceil((B.y1 - B.y0) * ppu);
   const mx = Math.round(AX + (AW - mw) / 2), my = Math.round(AY + (AH - mh) / 2);
   G.trapMap = { x: mx, y: my, w: mw, h: mh, ppu };
@@ -207,7 +207,7 @@ function drawGiftFront(x, y, w, h, gid, owner) {
   drawText(d.kind === 'boost' ? '+' : '-', x + w / 2, y + iy + 3, { al: 'c', sc: 2, col: NAVY });
   const words = d.name.split(' ');
   words.forEach((wd, i) => drawText(wd, x + w / 2, y + wy + i * ws, { al: 'c', col: NAVY }));
-  drawText('P' + (owner + 1) + ' DREW', x + w / 2, y + h - (h < 90 ? 10 : 12), { al: 'c', col: '#8a6bb0' });
+  drawText(pnm(owner) + ' DREW', x + w / 2, y + h - (h < 90 ? 10 : 12), { al: 'c', col: '#8a6bb0' });
 }
 
 function drawGift(dt) {
@@ -220,7 +220,7 @@ function drawGift(dt) {
   if (g.step === 0) {
     const pid = g.order[g.who], q = G.players[pid];
     miniDraw(q.ch, 'idle', Math.floor(G.t * 2.2) % 2, 90, 56, false);
-    drawText(`P${pid + 1} ${q.name}: PICK 2 CARDS`, 90, 63, { al: 'c', col: NAVY });
+    drawText(`${q.name}: PICK 2 CARDS`, 90, 63, { al: 'c', col: NAVY });
     drawText(g.who === 0 ? 'BEHIND GOES FIRST' : 'WHO KNOWS WHAT IS INSIDE?', 90, 73, { al: 'c', col: '#8a6bb0' });
     const row = (label, y0, picked, tag, fn, hid) => {
       drawText(label, 90, y0 - 11, { al: 'c', col: hid ? '#d8506c' : '#2f9e6a' });
@@ -233,7 +233,7 @@ function drawGift(dt) {
     row('1 PICK A GIFT', 96, g.pick[pid], 'GIFT', giftPick, false);
     row('2 PICK A SECRET TRAP', 184, g.tpick[pid], 'TRAP', trapPick, true);
     drawText(g.pick[pid] !== null && g.tpick[pid] === null ? 'NOW PICK A TRAP' : g.tpick[pid] !== null && g.pick[pid] === null ? 'NOW PICK A GIFT' : 'TAP ONE CARD IN EACH ROW', 90, 258, { al: 'c', col: NAVY, a: 0.6 + 0.4 * Math.sin(G.t * 7) });
-    const done = g.order.slice(0, g.who).map(i => `P${i + 1}`);
+    const done = g.order.slice(0, g.who).map(i => pnm(i));
     if (done.length) drawText(`${done.join(' ')} ${done.length > 1 ? 'HAVE' : 'HAS'} CHOSEN`, 90, 272, { al: 'c', col: '#2f9e6a' });
   } else {
     const t = g.t, N = g.result.length, two = N === 2;
@@ -241,7 +241,7 @@ function drawGift(dt) {
     for (let i = 0; i < N; i++) {
       const x = x0 + i * gap, y = cy0, w = cw, h = chh, u = clamp((t - 0.35 - i * 0.25) / 0.5, 0, 1), sx = Math.abs(Math.cos(u * Math.PI)), front = u > 0.5;
       ctx.save(); ctx.translate(x + w / 2, 0); ctx.scale(Math.max(0.02, sx), 1); ctx.translate(-(x + w / 2), 0);
-      if (front) drawGiftFront(x, y, w, h, g.result[i].gid, i); else drawCardBack(x, y, w, h, false, 0, 'P' + (i + 1));
+      if (front) drawGiftFront(x, y, w, h, g.result[i].gid, i); else drawCardBack(x, y, w, h, false, 0, pnm(i));
       ctx.restore();
       if (u > 0.5 && u < 0.56) Snd.tick();
     }
@@ -251,9 +251,9 @@ function drawGift(dt) {
         const r = g.result[i], d = GIFTS[r.gid], a = Math.min(1, (t - 1.25 - i * 0.3) * 3);
         if (a <= 0) continue; ctx.globalAlpha = a;
         ctx.fillStyle = NAVY; ctx.fillRect(10, y, 160, rh); ctx.fillStyle = d.col; ctx.fillRect(11, y + 1, 4, rh - 2); ctx.fillStyle = '#fffaf0'; ctx.fillRect(15, y + 1, 154, rh - 2);
-        drawText(`P${i + 1} DREW ${d.name}`, 20, y + (two ? 5 : 3), { col: NAVY });
+        drawText(`${pnm(i)} DREW ${d.name}`, 20, y + (two ? 5 : 3), { col: NAVY });
         drawText(d.desc, 20, y + l1 - (two ? 0 : 1), { col: d.kind === 'boost' ? '#2f9e6a' : '#d8506c' });
-        drawText(d.kind === 'boost' ? `HELPS P${i + 1} NEXT HOLE` : `HITS ${r.targets.map(k => 'P' + (k + 1)).join(' AND ')} NEXT HOLE`, 20, y + l2, { col: '#8a6bb0' });
+        drawText(d.kind === 'boost' ? `HELPS ${pnm(i)} NEXT HOLE` : `HITS ${r.targets.map(k => pnm(k)).join(' AND ')} NEXT HOLE`, 20, y + l2, { col: '#8a6bb0' });
         ctx.globalAlpha = 1; y += rs;
       }
     }

@@ -171,6 +171,7 @@ function makeHole(idx, weather, num) {
   h.birds.forEach(b => updateBirdPos(b));
   h.walkers.forEach(w => updateWalkerPos(w));
   updateGates(h, 0); updateMoles(h);
+  h.hedges = genHedges(h);
   return h;
 }
 function updateWalkerPos(w) {
@@ -312,6 +313,7 @@ function stepBall(h, b, dt) {
     }
   }
   b.rot += Math.hypot(b.vx, b.vy) * dt;
+  if (h.hedges.length && b.state !== 'dead') hedgeHits(h, b);
   // walls (only low shots; skip when the ball is already out in the void)
   if (b.z < 0.68 && cellAt(h, b.x, b.y) !== '#') resolveWalls(h, b);
   if (b.z < 0.68 && !PRED) obstacleHits(h, b, dt);
@@ -335,6 +337,38 @@ function stepBall(h, b, dt) {
   } else { b.beltT = 0; b.slipT = 0; }
 }
 
+// tall hedges: a wall of trees too high to fly over, with one gap near a fairway edge, so the ball has to be shaped round it
+const HEDGE_H = 5.5, HEDGE_R = 0.55;
+function genHedges(h) {
+  const out = [], tx = h.tee[0], ty = h.tee[1], hx = h.hole[0], hy = h.hole[1], L = Math.hypot(hx - tx, hy - ty);
+  if (L * YPU < 330 || h.idx % 2 !== 1) return out;
+  const ux = (hx - tx) / L, uy = (hy - ty) / L, px = -uy, py = ux, bad = c => c === '#' || c === '~' || c === 'l';
+  for (let t = 0; t <= L; t += 0.25) if (bad(cellAt(h, tx + ux * t, ty + uy * t))) return out;      // only holes with a clean straight line
+  for (const dd of [9, 8, 10, 7.5, 11]) {      // about 100 to 150 yards out, inside a drive
+    const cx = tx + ux * dd, cy = ty + uy * dd;
+    const ext = s => { let w = 0; for (; w < 11; w += 0.25) { const c = cellAt(h, cx + px * s * w, cy + py * s * w); if (bad(c) || c === 'g') break; } return w; };
+    const wl = ext(-1), wr = ext(1), W = wl + wr;
+    if (Math.max(wl, wr) < 5.4) continue;      // need a fairway wide enough that the gap sits well off the straight line
+    const gap = 2.4, a = -wl - 0.3, b = wr + 0.3, side = wr >= wl ? 1 : -1, g0 = side > 0 ? 2.6 : -2.6 - gap, g1 = g0 + gap;      // gap about 40 to 70 yards off the straight line, on the wider side
+    for (let o = a; o <= b; o += 0.7) { if (o > g0 && o < g1) continue; out.push({ x: cx + px * o, y: cy + py * o, r: HEDGE_R, hgt: HEDGE_H }); }
+    break;
+  }
+  return out;
+}
+function hedgeHits(h, b) {
+  for (const m of h.hedges) {
+    if (b.z > m.hgt) continue;
+    const dx = b.x - m.x, dy = b.y - m.y, d = Math.hypot(dx, dy), rr = m.r + BR;
+    if (d < rr) {
+      const nx = d > 1e-4 ? dx / d : 0, ny = d > 1e-4 ? dy / d : 1, vn = b.vx * nx + b.vy * ny;
+      b.x = m.x + nx * rr; b.y = m.y + ny * rr;
+      if (vn < 0) { b.vx -= 1.3 * vn * nx; b.vy -= 1.3 * vn * ny; }
+      b.vx *= 0.5; b.vy *= 0.5; b.wallHits++;
+      if (!PRED && (!m.cd || m.cd <= 0)) { m.cd = 0.2; evt('bumper', { x: m.x, y: m.y }); }
+    }
+    if (m.cd > 0) m.cd -= 0.01;
+  }
+}
 function resolveWalls(h, b) {
   const R = BR, T = 0.15, cs = h.cs, cx = Math.floor(b.x / cs), cy = Math.floor(b.y / cs);
   for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iy = cy - 1; iy <= cy + 1; iy++) {
@@ -556,9 +590,14 @@ function launchVel(h, b, clubIdx, power, dir) {      // velocity of a shot from 
   return { vx: Math.cos(dir) * sp, vy: Math.sin(dir) * sp, vz: 0 };
 }
 // preview: where would this shot go (no error, no obstacles)?  path = flight arc, land = first touchdown, rest = where it stops
+// shot shape: the player can bend a long club's flight. Draw curves left, fade curves right (shape +1 = draw, -1 = fade, 0 = straight)
+const SHAPE_TH = 0.5, SHAPE_COST = 0.06;      // total turn of the flight (radians) and the share of distance given up for a shaped shot
+function shapeOf(p, clubIdx) { return (CLUBS[clubIdx].air && p && p.shape) || 0; }
+function shapePw(p, clubIdx) { const s = shapeOf(p, clubIdx); return s ? 1 - SHAPE_COST * (p.arch === 'sniper' ? 0.5 : 1) : 1; }      // sniper loses half as much
+function shapeRate(s, vz) { return s ? s * SHAPE_TH / Math.max(0.4, 2 * vz / GRAV) : 0; }      // turn per second, spread over the whole flight
 function predictShot(h, p, clubIdx, power, dir) {
-  const C = CLUBS[clubIdx], b0 = p.ball, v = launchVel(h, b0, clubIdx, power, dir);
-  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, bl: C.air ? MOD.ball || BALLS.standard : BALLS.standard, skips: 0, curve: 0, keep: C.keep * (C.air && MOD.ball ? MOD.ball.keep : 1), gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
+  const C = CLUBS[clubIdx], b0 = p.ball, v = launchVel(h, b0, clubIdx, power * shapePw(p, clubIdx), dir);
+  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, bl: C.air ? MOD.ball || BALLS.standard : BALLS.standard, skips: 0, curve: shapeRate(shapeOf(p, clubIdx), v.vz), keep: C.keep * (C.air && MOD.ball ? MOD.ball.keep : 1), gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
   const path = [], dt = 0.01; let land = null, tAir = 0, tLand = 0;
   PRED = true;
   try {
@@ -592,7 +631,7 @@ function launchBall(h, p, clubIdx, power, dir, dial) {
   }
   const ang = dir + errDeg * Math.PI / 180;
   b.club = C.id; b.lofted = C.air; b.bounces = 0; b.wallHits = 0; b.lip = false; b.grace = []; b.beltT = 0; b.vzs = undefined;
-  let v = launchVel(h, b, clubIdx, pw, ang), air = C.air;
+  let v = launchVel(h, b, clubIdx, pw * shapePw(p, clubIdx), ang), air = C.air;
   if (dial && dial.topped) {      // over-swung: the ball is topped and dribbles about 10 yards along the ground
     const fr = FR[cellAt(h, b.x, b.y)] || FR['.'], wf = WEATHER[h.weather].fr, f0 = fr[0] * wf, f1 = fr[1] * wf, Dd = 10 / YPU;
     let lo = 0.1, hi = 6; for (let i = 0; i < 30; i++) { const s = (lo + hi) / 2, d = s / f1 - f0 / (f1 * f1) * Math.log(1 + f1 * s / f0); if (d < Dd) lo = s; else hi = s; }
@@ -600,7 +639,7 @@ function launchBall(h, p, clubIdx, power, dir, dial) {
   }
   b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.bl = air ? MOD.ball || BALLS.standard : BALLS.standard; b.skips = 0; b.tUsed = [];      // putts and topped shots always use the standard ball
   b.keep = (C.keep || 0.5) * (air ? MOD.roll : 1) * b.bl.keep; b.gk = C.gk || 1; b.hop = Math.max((C.hop || 0) * b.bl.hopm, b.bl.hop);
-  b.curve = b.bl.curve ? (Math.random() < 0.5 ? -1 : 1) * rnd(0.15, 0.3) : 0;
+  b.curve = (b.bl.curve ? (Math.random() < 0.5 ? -1 : 1) * rnd(0.15, 0.3) : 0) + (air ? shapeRate(shapeOf(p, clubIdx), v.vz) : 0);
   if (air) { b.state = 'air'; b.z = 0.01; } else { b.state = 'roll'; b.z = 0; }
   // don't get bonked by things we're already standing on
   for (const s of h.sweepers) if (sweepClosest(s, b).d < 0.5 + s.rad + BR) b.grace.push(s);
