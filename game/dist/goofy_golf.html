@@ -492,7 +492,7 @@ const isHaz = c => c === '~' || c === 'l';
 const BR = 0.2;            // ball radius
 const maxStrokes = par => Math.max(8, par + 4);
 // gift modifiers for the player who is about to swing (set by the game before each turn)
-let MOD = { ad: [1, 1, 1, 1], aerr: [1, 1, 1, 1], dist: 1, boostD: 1, boostI: 1, wind: 1, cup: 1, cupR: 1, lie: 1, roll: 1, green: 1 };
+let MOD = { ball: null, ad: [1, 1, 1, 1], aerr: [1, 1, 1, 1], dist: 1, boostD: 1, boostI: 1, wind: 1, cup: 1, cupR: 1, lie: 1, roll: 1, green: 1 };
 let PRED = false;          // true while previewing a shot: no events, no obstacles
 
 function cellAt(h, x, y) {
@@ -689,8 +689,9 @@ function stepBall(h, b, dt) {
   const wt = WEATHER[h.weather], air = b.state === 'air';
   const sp0 = Math.hypot(b.vx, b.vy);
   let ax = 0, ay = 0;
-  if (air) { ax = KDRAG * (h.wvx * MOD.wind - b.vx); ay = KDRAG * (h.wvy * MOD.wind - b.vy); }          // drag pulls the ball toward the moving air
-  else if (cellAt(h, b.x, b.y) !== 'g') { const k = 0.008 * h.mph * MOD.wind * clamp(sp0, 0, 1); ax = h.wdx * k; ay = h.wdy * k; }      // greens are sheltered: putting is only pace and aim
+  const bl = b.bl || BALLS.standard, mw = MOD.wind * bl.wind;
+  if (air) { ax = KDRAG * (h.wvx * mw - b.vx); ay = KDRAG * (h.wvy * mw - b.vy); }          // drag pulls the ball toward the moving air
+  else if (cellAt(h, b.x, b.y) !== 'g') { const k = 0.008 * h.mph * mw * clamp(sp0, 0, 1); ax = h.wdx * k; ay = h.wdy * k; }      // greens are sheltered: putting is only pace and aim
   const zf = air ? 3.0 : 4.2 * clamp(sp0, 0, 1);
   for (const z of h.zones) {
     const r = z.rect;
@@ -699,6 +700,7 @@ function stepBall(h, b, dt) {
   const g0 = gH(h, b.x, b.y);
   if (air) {
     b.vx += ax * dt; b.vy += ay * dt; b.vz -= GRAV * dt;
+    if (b.curve) { const w = b.curve * dt, c = Math.cos(w), s = Math.sin(w), vx = b.vx * c - b.vy * s; b.vy = b.vx * s + b.vy * c; b.vx = vx; }      // dizzy ball: the flight bends by itself
     b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     b.z -= gH(h, b.x, b.y) - g0;                                  // ball height above the (moving) ground
     if (b.z <= 0) {
@@ -905,6 +907,9 @@ function obstacleHits(h, b, dt) {
 function landBall(h, b, gx, gy, nn, vn) {
   const cell = cellAt(h, b.x, b.y), hs = Math.hypot(b.vx, b.vy);
   if (cell === '#') { b.state = 'dead'; b.deadT = 0; evt('ob', { x: b.x, y: b.y }); return; }
+  if (cell === '~' && (b.bl || BALLS.standard).skip && b.skips < 3 && hs > 1.6) {      // disco ball skips across the water like a stone
+    b.skips++; b.vz = Math.max(3.2, -vn * 0.55); b.vx *= 0.86; b.vy *= 0.86; b.z = 0.02; b.state = 'air'; if (!PRED) evt('splash', { x: b.x, y: b.y }); return;
+  }
   if (cell === '~') { b.state = 'dead'; b.deadT = 0; evt('splash', { x: b.x, y: b.y }); return; }
   if (cell === 'l') { b.state = 'dead'; b.deadT = 0; evt('burn', { x: b.x, y: b.y }); return; }
   const d = Math.hypot(h.hole[0] - b.x, h.hole[1] - b.y);
@@ -914,10 +919,10 @@ function landBall(h, b, gx, gy, nn, vn) {
   if (cell === 'm') { b.vz = 0; b.vx *= 0.06; b.vy *= 0.06; b.state = 'roll'; b.vzs = undefined; evt('mud', { x: b.x, y: b.y }); return; }
   // bounce off the ground *surface*: reflect the normal part (with the surface's restitution), keep part of the sliding part
   const nx = -gx / nn, ny = -gy / nn, nz = 1 / nn;
-  const e = (BOUNCE_E[cell] != null ? BOUNCE_E[cell] : 0.5) * WEATHER[h.weather].bounce;
+  const bl = b.bl || BALLS.standard, e = (BOUNCE_E[cell] != null ? BOUNCE_E[cell] : 0.5) * WEATHER[h.weather].bounce * bl.be;
   let kt = b.bounces === 0 ? b.keep * (cell === 'g' ? b.gk : 1) : 0.8;     // fast greens let the ball release further
   let tx = b.vx - vn * nx, ty = b.vy - vn * ny, tz = b.vz - vn * nz;       // sliding part of the velocity
-  if (!PRED && b.hop && b.bounces < 2) {      // firm turf is lumpy: long clubs hop about unpredictably, a wedge just plops
+  if (!PRED && b.hop && b.bounces < bl.hopN) {      // firm turf is lumpy: long clubs hop about unpredictably, a wedge just plops
     kt *= 1 + b.hop * (rnd(-1, 1) + rnd(-1, 1)) / 2; const a = b.hop * 0.4 * rnd(-1, 1), ca = Math.cos(a), sa = Math.sin(a);
     const rx = tx * ca - ty * sa, ry = tx * sa + ty * ca; tx = rx; ty = ry;
   }
@@ -963,7 +968,7 @@ function launchVel(h, b, clubIdx, power, dir) {      // velocity of a shot from 
 // preview: where would this shot go (no error, no obstacles)?  path = flight arc, land = first touchdown, rest = where it stops
 function predictShot(h, p, clubIdx, power, dir) {
   const C = CLUBS[clubIdx], b0 = p.ball, v = launchVel(h, b0, clubIdx, power, dir);
-  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, keep: C.keep, gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
+  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, bl: C.air ? MOD.ball || BALLS.standard : BALLS.standard, skips: 0, curve: 0, keep: C.keep * (C.air && MOD.ball ? MOD.ball.keep : 1), gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
   const path = [], dt = 0.01; let land = null, tAir = 0, tLand = 0;
   PRED = true;
   try {
@@ -1003,7 +1008,9 @@ function launchBall(h, p, clubIdx, power, dir, dial) {
     let lo = 0.1, hi = 6; for (let i = 0; i < 30; i++) { const s = (lo + hi) / 2, d = s / f1 - f0 / (f1 * f1) * Math.log(1 + f1 * s / f0); if (d < Dd) lo = s; else hi = s; }
     const s = (lo + hi) / 2; v = { vx: Math.cos(ang) * s, vy: Math.sin(ang) * s, vz: 0 }; air = false; b.lofted = false;
   }
-  b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.keep = (C.keep || 0.5) * (air ? MOD.roll : 1); b.gk = C.gk || 1; b.hop = C.hop || 0;
+  b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.bl = air ? MOD.ball || BALLS.standard : BALLS.standard; b.skips = 0;      // putts and topped shots always use the standard ball
+  b.keep = (C.keep || 0.5) * (air ? MOD.roll : 1) * b.bl.keep; b.gk = C.gk || 1; b.hop = Math.max((C.hop || 0) * b.bl.hopm, b.bl.hop);
+  b.curve = b.bl.curve ? (Math.random() < 0.5 ? -1 : 1) * rnd(0.15, 0.3) : 0;
   if (air) { b.state = 'air'; b.z = 0.01; } else { b.state = 'roll'; b.z = 0; }
   // don't get bonked by things we're already standing on
   for (const s of h.sweepers) if (sweepClosest(s, b).d < 0.5 + s.rad + BR) b.grace.push(s);
@@ -1178,7 +1185,7 @@ const animFrame = (anim, t) => Math.floor(t * ANIM_FPS[anim]) % ANIM_N[anim];
 
 // ---------- game state ----------
 const G = {
-  camFree: false, zoomT: 1, state: 'boot', stateT: 0, t: 0, mode: 1, sel: [null, null, null], archSel: [null, null, null], selPhase: 'golfer', selStep: 0, players: [], cur: 0, holeIdx: 0, hole: null,
+  camFree: false, zoomT: 1, state: 'boot', stateT: 0, t: 0, mode: 1, sel: [null, null, null], archSel: [null, null, null], ballSel: [null, null, null], selPhase: 'golfer', selStep: 0, players: [], cur: 0, holeIdx: 0, hole: null,
   weathers: [], drag: null, shake: 0, hold: 0, slow: 1, emote: null, banner: null, paused: false, showHint: true,
   flightT: 0, wait: 0, toast: null, firstShot: true, honor: 0, lastPopT: -9, best: null, card: null, final: null,
   world: null, holes: [], bests: {}, wscroll: 0, scout: false, pan: null, aimPred: null,
@@ -1201,12 +1208,12 @@ const cur = () => G.players[G.cur];
 function setState(s) { G.state = s; G.stateT = 0; }
 const abbr = d => d <= -3 ? 'ALB' : d === -2 ? 'EAG' : d === -1 ? 'BIR' : d === 0 ? 'PAR' : d === 1 ? 'BOG' : d === 2 ? 'DBL' : 'TRP';
 
-function newPlayer(i, ch, arch) {
-  return { id: i, ch, arch: arch || 'balanced', name: CHARS[ch].name, col: CHARS[ch].col, ball: newBall(0, 0), strokes: 0, done: false, club: 1, scores: [], terms: [], total: 0,
+function newPlayer(i, ch, arch, bt) {
+  return { id: i, ch, arch: arch || 'balanced', bt: bt || 'standard', name: CHARS[ch].name, col: CHARS[ch].col, ball: newBall(0, 0), strokes: 0, done: false, club: 1, scores: [], terms: [], total: 0,
     g: { x: 0, y: 0, flip: false, walk: null, swing: null, emote: null, fxT: 0 } };
 }
 function startRound() {
-  G.players = []; for (let i = 0; i < G.mode; i++) G.players.push(newPlayer(i, G.sel[i], G.archSel[i]));
+  G.players = []; for (let i = 0; i < G.mode; i++) G.players.push(newPlayer(i, G.sel[i], G.archSel[i], G.ballSel[i]));
   const W = G.world;
   G.holes = W.mix ? pickMix() : W.holes.slice();
   const all = ['sunny', 'cloudy', 'windy', 'rainy']; G.weathers = [];
@@ -2593,6 +2600,22 @@ const ARCH = {
 const ARCH_IDS = ['balanced', 'power', 'sniper', 'short'];
 const archOf = p => (p && ARCH[p.arch]) || ARCH.balanced;
 
+// ---------- ball types: change how the ball flies and lands. Putts always use the standard ball ----------
+// dist = per club [driver, iron, wedge, putter], keep = roll after landing, be = bounce height, hop = random hop (min), hopm = hop multiplier,
+// hopN = bounces that can hop, wind = wind strength, curve = random mid air curve, skip = skips over water
+const BALLS = {
+  standard: { name: 'STANDARD', fill: '#e8e0d0', dist: [1, 1, 1, 1], keep: 1, be: 1, hop: 0, hopm: 1, hopN: 2, wind: 1, curve: false, skip: false,
+    lines: ['THE NORMAL BALL', 'NO BOOSTS', 'NO PENALTIES'] },
+  disco: { name: 'DISCO BALL', fill: '#e9b6ff', dist: [1, 1, 1, 1], keep: 1.1, be: 1.3, hop: 0.5, hopm: 1, hopN: 5, wind: 1, curve: false, skip: true,
+    lines: ['+ SKIPS OVER WATER', '+ HOPS BETWEEN LANDINGS', '- HOPS IN ODD DIRECTIONS'] },
+  dizzy: { name: 'DIZZY BALL', fill: '#ffc4e6', dist: [1.12, 1.12, 1.1, 1], keep: 1, be: 1, hop: 0, hopm: 1, hopN: 2, wind: 1, curve: true, skip: false,
+    lines: ['+ 12% MORE YARDS', '- RANDOM CURVE EACH SHOT'] },
+  lead: { name: 'LEAD BALL', fill: '#b9c2d6', dist: [0.85, 0.85, 1, 1], keep: 0.45, be: 0.5, hop: 0, hopm: 0, hopN: 2, wind: 0, curve: false, skip: false,
+    lines: ['+ IGNORES WIND', '+ STICKS WHERE IT LANDS', '- 15% DRIVER + IRON YDS'] },
+};
+const BALL_IDS = ['standard', 'disco', 'dizzy', 'lead'];
+const ballOf = p => (p && BALLS[p.bt]) || BALLS.standard;
+
 const activeGifts = p => (G.active && G.active[p.id]) || [];
 // push the current player's gift effects into the physics
 function applyMod(p) {
@@ -2603,7 +2626,7 @@ function applyMod(p) {
   MOD.cup = has('magnet') ? 1.8 : has('tiny') ? 0.7 : 1;
   MOD.cupR = has('magnet') ? 1.3 : has('tiny') ? 0.7 : 1;
   MOD.lie = has('sandy') ? 0 : has('sticky') ? 2 : 1;
-  const A = archOf(p); MOD.ad = A.dist; MOD.aerr = A.err; MOD.roll = (has('roll') ? 1.4 : 1) * A.roll;
+  const A = archOf(p), Bl = ballOf(p); MOD.ball = Bl; MOD.ad = A.dist.map((v, i) => v * Bl.dist[i]); MOD.aerr = A.err; MOD.roll = (has('roll') ? 1.4 : 1) * A.roll;
   MOD.green = has('slick') ? 0.77 : 1;
 }
 
@@ -4010,6 +4033,10 @@ function buildActors(S, h) {
   h.bumpers.forEach(b => { const g = buildBumper(b); g.position.set(b.x, at(b.x, b.y), -b.y); D.add(g); A.obs.push([g, 'bumper', b]); });
   A.ballGeo = GEO.sph(0.2, 22, 16);
   A.ballMat = std('#ffffff', { roughness: 0.35, emissive: C3('#30303a'), emissiveIntensity: 0.25 });
+  A.ballMats = { standard: A.ballMat,
+    disco: std('#dcdcf4', { roughness: 0.12, metalness: 0.9, emissive: C3('#8a7ad0'), emissiveIntensity: 0.55 }),
+    dizzy: std('#ff7ad0', { roughness: 0.35, emissive: C3('#a03a80'), emissiveIntensity: 0.45 }),
+    lead: std('#5b6275', { roughness: 0.7, emissive: C3('#20242e'), emissiveIntensity: 0.2 }) };
   A.ghostMat = new T3.MeshBasicMaterial({ color: C3('#ffffff'), transparent: true, opacity: 0.4, depthTest: false, depthWrite: false });
   A.ghostOl = new T3.MeshBasicMaterial({ color: C3('#2b2d42'), transparent: true, opacity: 0.45, depthTest: false, depthWrite: false, side: T3.BackSide });
   S.actors = A; S.actorsHole = h;
@@ -4109,7 +4136,7 @@ function update3DActors(S, h, dt) {
     // everyone tees off from the same spot: a waiting player's ball that sits exactly under the active ball stays hidden
     const cb = cp.ball, stacked = !isCur && cb && cb.state === 'rest' && b.state === 'rest' && Math.hypot(cb.x - b.x, cb.y - b.y) < 0.06;
     const show = b.state !== 'holed' && !stacked;
-    bb.grp.visible = show; bb.sh.visible = show && b.state !== 'sink';
+    bb.m.material = A.ballMats[p.bt] || A.ballMat; bb.grp.visible = show; bb.sh.visible = show && b.state !== 'sink';
     if (show) {
       let x = b.x, y = b.y, z = b.z, sc = 1;
       if (b.state === 'sink') { const u = clamp(b.sinkT / 0.6, 0, 1); x = lerp(b.sx, h.hole[0], ease(Math.min(1, u * 2))); y = lerp(b.sy, h.hole[1], ease(Math.min(1, u * 2))); z = -u * 0.45; sc = 1 - u * 0.6; }
@@ -4296,9 +4323,9 @@ function drawTitle(dt) {
     for (const s of [-1, 1]) drawText(s < 0 ? '<' : '>', 90 + s * (52 + p * 3), 259, { al: 'c', col: '#ffb020', ol: NAVY });
     drawText('1-3 PLAYERS  *  ' + DATA.courses.length + ' HOLES', 90, 282, { al: 'c', col: '#fff', ol: NAVY });
   } else {
-    button('p1', 30, 220, 120, 20, '1 PLAYER', () => { G.mode = 1; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: YEL });
-    button('p2', 30, 246, 120, 20, '2 PLAYERS', () => { G.mode = 2; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: MINT });
-    button('p3', 30, 272, 120, 20, '3 PLAYERS', () => { G.mode = 3; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: SKY });
+    button('p1', 30, 220, 120, 20, '1 PLAYER', () => { G.mode = 1; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.ballSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: YEL });
+    button('p2', 30, 246, 120, 20, '2 PLAYERS', () => { G.mode = 2; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.ballSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: MINT });
+    button('p3', 30, 272, 120, 20, '3 PLAYERS', () => { G.mode = 3; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.ballSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: SKY });
   }
   soundButtons(5, 301);
 }
@@ -4322,8 +4349,7 @@ function drawArch(dt) {
   ARCH_IDS.forEach((id, i) => {
     const A = ARCH[id], x = 10, y = 38 + i * 61, w = 160, h = 58;
     button('a' + id, x, y, w, h, '', () => {
-      G.archSel[step] = id;
-      if (step < G.mode - 1) { G.selStep = step + 1; G.selPhase = 'golfer'; } else { G.wscroll = 0; setState('world'); }
+      G.archSel[step] = id; G.selPhase = 'ball';
     }, { fill: A.fill, dark: 'rgba(43,45,66,.08)' });
     drawText(A.name, x + 8, y + 6, { col: NAVY });
     A.lines.forEach((ln, k) => drawText(ln, x + 8, y + 17 + k * 9, { col: ln[0] === '+' ? '#1f7a4d' : ln[0] === '-' ? '#c23a58' : '#5a5470' }));
@@ -4331,7 +4357,25 @@ function drawArch(dt) {
   button('back', 8, 296, 50, 16, 'BACK', () => { G.selPhase = 'golfer'; }, { fill: '#e8e0d0' });
   soundButtons(140, 296);
 }
+// ---------- ball select: after the archetype ----------
+function drawBallPick(dt) {
+  menuBackdrop(dt);
+  const step = G.selStep;
+  bannerTitle(G.mode > 1 ? `P${step + 1}: PICK A BALL` : 'PICK A BALL', 6, 'PUTTS ALWAYS ROLL NORMAL');
+  BALL_IDS.forEach((id, i) => {
+    const B = BALLS[id], x = 10, y = 38 + i * 61, w = 160, h = 58;
+    button('b' + id, x, y, w, h, '', () => {
+      G.ballSel[step] = id;
+      if (step < G.mode - 1) { G.selStep = step + 1; G.selPhase = 'golfer'; } else { G.wscroll = 0; setState('world'); }
+    }, { fill: B.fill, dark: 'rgba(43,45,66,.08)' });
+    drawText(B.name, x + 8, y + 6, { col: NAVY });
+    B.lines.forEach((ln, k) => drawText(ln, x + 8, y + 17 + k * 9, { col: ln[0] === '+' ? '#1f7a4d' : ln[0] === '-' ? '#c23a58' : '#5a5470' }));
+  });
+  button('back', 8, 296, 50, 16, 'BACK', () => { G.selPhase = 'arch'; }, { fill: '#e8e0d0' });
+  soundButtons(140, 296);
+}
 function drawSelect(dt) {
+  if (G.selPhase === 'ball') { drawBallPick(dt); return; }
   if (G.selPhase === 'arch') { drawArch(dt); return; }
   menuBackdrop(dt);
   const step = G.selStep;
@@ -4349,7 +4393,7 @@ function drawSelect(dt) {
     UI.rects.push({ id: 'c' + c, x: cx - 40, y: base - 88, w: 80, h: 92, fn: UI.rects[UI.rects.length - 1].fn });
     drawText(taken ? `P${takenBy + 1} PICKED` : TAGS[i], cx, base + 28, { al: 'c', col: '#fff', ol: NAVY });
   });
-  button('back', 8, 296, 50, 16, 'BACK', () => { if (step === 0) setState('mode'); else { G.selStep = step - 1; G.selPhase = 'arch'; } }, { fill: '#e8e0d0' });
+  button('back', 8, 296, 50, 16, 'BACK', () => { if (step === 0) setState('mode'); else { G.selStep = step - 1; G.selPhase = 'ball'; } }, { fill: '#e8e0d0' });
   soundButtons(140, 296);
 }
 

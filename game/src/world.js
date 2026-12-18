@@ -35,7 +35,7 @@ const isHaz = c => c === '~' || c === 'l';
 const BR = 0.2;            // ball radius
 const maxStrokes = par => Math.max(8, par + 4);
 // gift modifiers for the player who is about to swing (set by the game before each turn)
-let MOD = { ad: [1, 1, 1, 1], aerr: [1, 1, 1, 1], dist: 1, boostD: 1, boostI: 1, wind: 1, cup: 1, cupR: 1, lie: 1, roll: 1, green: 1 };
+let MOD = { ball: null, ad: [1, 1, 1, 1], aerr: [1, 1, 1, 1], dist: 1, boostD: 1, boostI: 1, wind: 1, cup: 1, cupR: 1, lie: 1, roll: 1, green: 1 };
 let PRED = false;          // true while previewing a shot: no events, no obstacles
 
 function cellAt(h, x, y) {
@@ -232,8 +232,9 @@ function stepBall(h, b, dt) {
   const wt = WEATHER[h.weather], air = b.state === 'air';
   const sp0 = Math.hypot(b.vx, b.vy);
   let ax = 0, ay = 0;
-  if (air) { ax = KDRAG * (h.wvx * MOD.wind - b.vx); ay = KDRAG * (h.wvy * MOD.wind - b.vy); }          // drag pulls the ball toward the moving air
-  else if (cellAt(h, b.x, b.y) !== 'g') { const k = 0.008 * h.mph * MOD.wind * clamp(sp0, 0, 1); ax = h.wdx * k; ay = h.wdy * k; }      // greens are sheltered: putting is only pace and aim
+  const bl = b.bl || BALLS.standard, mw = MOD.wind * bl.wind;
+  if (air) { ax = KDRAG * (h.wvx * mw - b.vx); ay = KDRAG * (h.wvy * mw - b.vy); }          // drag pulls the ball toward the moving air
+  else if (cellAt(h, b.x, b.y) !== 'g') { const k = 0.008 * h.mph * mw * clamp(sp0, 0, 1); ax = h.wdx * k; ay = h.wdy * k; }      // greens are sheltered: putting is only pace and aim
   const zf = air ? 3.0 : 4.2 * clamp(sp0, 0, 1);
   for (const z of h.zones) {
     const r = z.rect;
@@ -242,6 +243,7 @@ function stepBall(h, b, dt) {
   const g0 = gH(h, b.x, b.y);
   if (air) {
     b.vx += ax * dt; b.vy += ay * dt; b.vz -= GRAV * dt;
+    if (b.curve) { const w = b.curve * dt, c = Math.cos(w), s = Math.sin(w), vx = b.vx * c - b.vy * s; b.vy = b.vx * s + b.vy * c; b.vx = vx; }      // dizzy ball: the flight bends by itself
     b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     b.z -= gH(h, b.x, b.y) - g0;                                  // ball height above the (moving) ground
     if (b.z <= 0) {
@@ -448,6 +450,9 @@ function obstacleHits(h, b, dt) {
 function landBall(h, b, gx, gy, nn, vn) {
   const cell = cellAt(h, b.x, b.y), hs = Math.hypot(b.vx, b.vy);
   if (cell === '#') { b.state = 'dead'; b.deadT = 0; evt('ob', { x: b.x, y: b.y }); return; }
+  if (cell === '~' && (b.bl || BALLS.standard).skip && b.skips < 3 && hs > 1.6) {      // disco ball skips across the water like a stone
+    b.skips++; b.vz = Math.max(3.2, -vn * 0.55); b.vx *= 0.86; b.vy *= 0.86; b.z = 0.02; b.state = 'air'; if (!PRED) evt('splash', { x: b.x, y: b.y }); return;
+  }
   if (cell === '~') { b.state = 'dead'; b.deadT = 0; evt('splash', { x: b.x, y: b.y }); return; }
   if (cell === 'l') { b.state = 'dead'; b.deadT = 0; evt('burn', { x: b.x, y: b.y }); return; }
   const d = Math.hypot(h.hole[0] - b.x, h.hole[1] - b.y);
@@ -457,10 +462,10 @@ function landBall(h, b, gx, gy, nn, vn) {
   if (cell === 'm') { b.vz = 0; b.vx *= 0.06; b.vy *= 0.06; b.state = 'roll'; b.vzs = undefined; evt('mud', { x: b.x, y: b.y }); return; }
   // bounce off the ground *surface*: reflect the normal part (with the surface's restitution), keep part of the sliding part
   const nx = -gx / nn, ny = -gy / nn, nz = 1 / nn;
-  const e = (BOUNCE_E[cell] != null ? BOUNCE_E[cell] : 0.5) * WEATHER[h.weather].bounce;
+  const bl = b.bl || BALLS.standard, e = (BOUNCE_E[cell] != null ? BOUNCE_E[cell] : 0.5) * WEATHER[h.weather].bounce * bl.be;
   let kt = b.bounces === 0 ? b.keep * (cell === 'g' ? b.gk : 1) : 0.8;     // fast greens let the ball release further
   let tx = b.vx - vn * nx, ty = b.vy - vn * ny, tz = b.vz - vn * nz;       // sliding part of the velocity
-  if (!PRED && b.hop && b.bounces < 2) {      // firm turf is lumpy: long clubs hop about unpredictably, a wedge just plops
+  if (!PRED && b.hop && b.bounces < bl.hopN) {      // firm turf is lumpy: long clubs hop about unpredictably, a wedge just plops
     kt *= 1 + b.hop * (rnd(-1, 1) + rnd(-1, 1)) / 2; const a = b.hop * 0.4 * rnd(-1, 1), ca = Math.cos(a), sa = Math.sin(a);
     const rx = tx * ca - ty * sa, ry = tx * sa + ty * ca; tx = rx; ty = ry;
   }
@@ -506,7 +511,7 @@ function launchVel(h, b, clubIdx, power, dir) {      // velocity of a shot from 
 // preview: where would this shot go (no error, no obstacles)?  path = flight arc, land = first touchdown, rest = where it stops
 function predictShot(h, p, clubIdx, power, dir) {
   const C = CLUBS[clubIdx], b0 = p.ball, v = launchVel(h, b0, clubIdx, power, dir);
-  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, keep: C.keep, gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
+  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, bl: C.air ? MOD.ball || BALLS.standard : BALLS.standard, skips: 0, curve: 0, keep: C.keep * (C.air && MOD.ball ? MOD.ball.keep : 1), gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
   const path = [], dt = 0.01; let land = null, tAir = 0, tLand = 0;
   PRED = true;
   try {
@@ -546,7 +551,9 @@ function launchBall(h, p, clubIdx, power, dir, dial) {
     let lo = 0.1, hi = 6; for (let i = 0; i < 30; i++) { const s = (lo + hi) / 2, d = s / f1 - f0 / (f1 * f1) * Math.log(1 + f1 * s / f0); if (d < Dd) lo = s; else hi = s; }
     const s = (lo + hi) / 2; v = { vx: Math.cos(ang) * s, vy: Math.sin(ang) * s, vz: 0 }; air = false; b.lofted = false;
   }
-  b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.keep = (C.keep || 0.5) * (air ? MOD.roll : 1); b.gk = C.gk || 1; b.hop = C.hop || 0;
+  b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.bl = air ? MOD.ball || BALLS.standard : BALLS.standard; b.skips = 0;      // putts and topped shots always use the standard ball
+  b.keep = (C.keep || 0.5) * (air ? MOD.roll : 1) * b.bl.keep; b.gk = C.gk || 1; b.hop = Math.max((C.hop || 0) * b.bl.hopm, b.bl.hop);
+  b.curve = b.bl.curve ? (Math.random() < 0.5 ? -1 : 1) * rnd(0.15, 0.3) : 0;
   if (air) { b.state = 'air'; b.z = 0.01; } else { b.state = 'roll'; b.z = 0; }
   // don't get bonked by things we're already standing on
   for (const s of h.sweepers) if (sweepClosest(s, b).d < 0.5 + s.rad + BR) b.grace.push(s);

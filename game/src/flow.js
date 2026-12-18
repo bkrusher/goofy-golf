@@ -24,7 +24,7 @@ const animFrame = (anim, t) => Math.floor(t * ANIM_FPS[anim]) % ANIM_N[anim];
 
 // ---------- game state ----------
 const G = {
-  camFree: false, zoomT: 1, state: 'boot', stateT: 0, t: 0, mode: 1, sel: [null, null, null], archSel: [null, null, null], selPhase: 'golfer', selStep: 0, players: [], cur: 0, holeIdx: 0, hole: null,
+  camFree: false, zoomT: 1, state: 'boot', stateT: 0, t: 0, mode: 1, sel: [null, null, null], archSel: [null, null, null], ballSel: [null, null, null], selPhase: 'golfer', selStep: 0, players: [], cur: 0, holeIdx: 0, hole: null,
   weathers: [], drag: null, shake: 0, hold: 0, slow: 1, emote: null, banner: null, paused: false, showHint: true,
   flightT: 0, wait: 0, toast: null, firstShot: true, honor: 0, lastPopT: -9, best: null, card: null, final: null,
   world: null, holes: [], bests: {}, wscroll: 0, scout: false, pan: null, aimPred: null,
@@ -47,12 +47,12 @@ const cur = () => G.players[G.cur];
 function setState(s) { G.state = s; G.stateT = 0; }
 const abbr = d => d <= -3 ? 'ALB' : d === -2 ? 'EAG' : d === -1 ? 'BIR' : d === 0 ? 'PAR' : d === 1 ? 'BOG' : d === 2 ? 'DBL' : 'TRP';
 
-function newPlayer(i, ch, arch) {
-  return { id: i, ch, arch: arch || 'balanced', name: CHARS[ch].name, col: CHARS[ch].col, ball: newBall(0, 0), strokes: 0, done: false, club: 1, scores: [], terms: [], total: 0,
+function newPlayer(i, ch, arch, bt) {
+  return { id: i, ch, arch: arch || 'balanced', bt: bt || 'standard', name: CHARS[ch].name, col: CHARS[ch].col, ball: newBall(0, 0), strokes: 0, done: false, club: 1, scores: [], terms: [], total: 0,
     g: { x: 0, y: 0, flip: false, walk: null, swing: null, emote: null, fxT: 0 } };
 }
 function startRound() {
-  G.players = []; for (let i = 0; i < G.mode; i++) G.players.push(newPlayer(i, G.sel[i], G.archSel[i]));
+  G.players = []; for (let i = 0; i < G.mode; i++) G.players.push(newPlayer(i, G.sel[i], G.archSel[i], G.ballSel[i]));
   const W = G.world;
   G.holes = W.mix ? pickMix() : W.holes.slice();
   const all = ['sunny', 'cloudy', 'windy', 'rainy']; G.weathers = [];

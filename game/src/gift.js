@@ -38,6 +38,22 @@ const ARCH = {
 const ARCH_IDS = ['balanced', 'power', 'sniper', 'short'];
 const archOf = p => (p && ARCH[p.arch]) || ARCH.balanced;
 
+// ---------- ball types: change how the ball flies and lands. Putts always use the standard ball ----------
+// dist = per club [driver, iron, wedge, putter], keep = roll after landing, be = bounce height, hop = random hop (min), hopm = hop multiplier,
+// hopN = bounces that can hop, wind = wind strength, curve = random mid air curve, skip = skips over water
+const BALLS = {
+  standard: { name: 'STANDARD', fill: '#e8e0d0', dist: [1, 1, 1, 1], keep: 1, be: 1, hop: 0, hopm: 1, hopN: 2, wind: 1, curve: false, skip: false,
+    lines: ['THE NORMAL BALL', 'NO BOOSTS', 'NO PENALTIES'] },
+  disco: { name: 'DISCO BALL', fill: '#e9b6ff', dist: [1, 1, 1, 1], keep: 1.1, be: 1.3, hop: 0.5, hopm: 1, hopN: 5, wind: 1, curve: false, skip: true,
+    lines: ['+ SKIPS OVER WATER', '+ HOPS BETWEEN LANDINGS', '- HOPS IN ODD DIRECTIONS'] },
+  dizzy: { name: 'DIZZY BALL', fill: '#ffc4e6', dist: [1.12, 1.12, 1.1, 1], keep: 1, be: 1, hop: 0, hopm: 1, hopN: 2, wind: 1, curve: true, skip: false,
+    lines: ['+ 12% MORE YARDS', '- RANDOM CURVE EACH SHOT'] },
+  lead: { name: 'LEAD BALL', fill: '#b9c2d6', dist: [0.85, 0.85, 1, 1], keep: 0.45, be: 0.5, hop: 0, hopm: 0, hopN: 2, wind: 0, curve: false, skip: false,
+    lines: ['+ IGNORES WIND', '+ STICKS WHERE IT LANDS', '- 15% DRIVER + IRON YDS'] },
+};
+const BALL_IDS = ['standard', 'disco', 'dizzy', 'lead'];
+const ballOf = p => (p && BALLS[p.bt]) || BALLS.standard;
+
 const activeGifts = p => (G.active && G.active[p.id]) || [];
 // push the current player's gift effects into the physics
 function applyMod(p) {
@@ -48,7 +64,7 @@ function applyMod(p) {
   MOD.cup = has('magnet') ? 1.8 : has('tiny') ? 0.7 : 1;
   MOD.cupR = has('magnet') ? 1.3 : has('tiny') ? 0.7 : 1;
   MOD.lie = has('sandy') ? 0 : has('sticky') ? 2 : 1;
-  const A = archOf(p); MOD.ad = A.dist; MOD.aerr = A.err; MOD.roll = (has('roll') ? 1.4 : 1) * A.roll;
+  const A = archOf(p), Bl = ballOf(p); MOD.ball = Bl; MOD.ad = A.dist.map((v, i) => v * Bl.dist[i]); MOD.aerr = A.err; MOD.roll = (has('roll') ? 1.4 : 1) * A.roll;
   MOD.green = has('slick') ? 0.77 : 1;
 }
 

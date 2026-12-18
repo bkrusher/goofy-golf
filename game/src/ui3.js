@@ -129,9 +129,9 @@ function drawTitle(dt) {
     for (const s of [-1, 1]) drawText(s < 0 ? '<' : '>', 90 + s * (52 + p * 3), 259, { al: 'c', col: '#ffb020', ol: NAVY });
     drawText('1-3 PLAYERS  *  ' + DATA.courses.length + ' HOLES', 90, 282, { al: 'c', col: '#fff', ol: NAVY });
   } else {
-    button('p1', 30, 220, 120, 20, '1 PLAYER', () => { G.mode = 1; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: YEL });
-    button('p2', 30, 246, 120, 20, '2 PLAYERS', () => { G.mode = 2; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: MINT });
-    button('p3', 30, 272, 120, 20, '3 PLAYERS', () => { G.mode = 3; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: SKY });
+    button('p1', 30, 220, 120, 20, '1 PLAYER', () => { G.mode = 1; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.ballSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: YEL });
+    button('p2', 30, 246, 120, 20, '2 PLAYERS', () => { G.mode = 2; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.ballSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: MINT });
+    button('p3', 30, 272, 120, 20, '3 PLAYERS', () => { G.mode = 3; G.sel = [null, null, null]; G.archSel = [null, null, null]; G.ballSel = [null, null, null]; G.selPhase = 'golfer'; G.selStep = 0; setState('select'); }, { sc: 2, fill: SKY });
   }
   soundButtons(5, 301);
 }
@@ -155,8 +155,7 @@ function drawArch(dt) {
   ARCH_IDS.forEach((id, i) => {
     const A = ARCH[id], x = 10, y = 38 + i * 61, w = 160, h = 58;
     button('a' + id, x, y, w, h, '', () => {
-      G.archSel[step] = id;
-      if (step < G.mode - 1) { G.selStep = step + 1; G.selPhase = 'golfer'; } else { G.wscroll = 0; setState('world'); }
+      G.archSel[step] = id; G.selPhase = 'ball';
     }, { fill: A.fill, dark: 'rgba(43,45,66,.08)' });
     drawText(A.name, x + 8, y + 6, { col: NAVY });
     A.lines.forEach((ln, k) => drawText(ln, x + 8, y + 17 + k * 9, { col: ln[0] === '+' ? '#1f7a4d' : ln[0] === '-' ? '#c23a58' : '#5a5470' }));
@@ -164,7 +163,25 @@ function drawArch(dt) {
   button('back', 8, 296, 50, 16, 'BACK', () => { G.selPhase = 'golfer'; }, { fill: '#e8e0d0' });
   soundButtons(140, 296);
 }
+// ---------- ball select: after the archetype ----------
+function drawBallPick(dt) {
+  menuBackdrop(dt);
+  const step = G.selStep;
+  bannerTitle(G.mode > 1 ? `P${step + 1}: PICK A BALL` : 'PICK A BALL', 6, 'PUTTS ALWAYS ROLL NORMAL');
+  BALL_IDS.forEach((id, i) => {
+    const B = BALLS[id], x = 10, y = 38 + i * 61, w = 160, h = 58;
+    button('b' + id, x, y, w, h, '', () => {
+      G.ballSel[step] = id;
+      if (step < G.mode - 1) { G.selStep = step + 1; G.selPhase = 'golfer'; } else { G.wscroll = 0; setState('world'); }
+    }, { fill: B.fill, dark: 'rgba(43,45,66,.08)' });
+    drawText(B.name, x + 8, y + 6, { col: NAVY });
+    B.lines.forEach((ln, k) => drawText(ln, x + 8, y + 17 + k * 9, { col: ln[0] === '+' ? '#1f7a4d' : ln[0] === '-' ? '#c23a58' : '#5a5470' }));
+  });
+  button('back', 8, 296, 50, 16, 'BACK', () => { G.selPhase = 'arch'; }, { fill: '#e8e0d0' });
+  soundButtons(140, 296);
+}
 function drawSelect(dt) {
+  if (G.selPhase === 'ball') { drawBallPick(dt); return; }
   if (G.selPhase === 'arch') { drawArch(dt); return; }
   menuBackdrop(dt);
   const step = G.selStep;
@@ -182,7 +199,7 @@ function drawSelect(dt) {
     UI.rects.push({ id: 'c' + c, x: cx - 40, y: base - 88, w: 80, h: 92, fn: UI.rects[UI.rects.length - 1].fn });
     drawText(taken ? `P${takenBy + 1} PICKED` : TAGS[i], cx, base + 28, { al: 'c', col: '#fff', ol: NAVY });
   });
-  button('back', 8, 296, 50, 16, 'BACK', () => { if (step === 0) setState('mode'); else { G.selStep = step - 1; G.selPhase = 'arch'; } }, { fill: '#e8e0d0' });
+  button('back', 8, 296, 50, 16, 'BACK', () => { if (step === 0) setState('mode'); else { G.selStep = step - 1; G.selPhase = 'ball'; } }, { fill: '#e8e0d0' });
   soundButtons(140, 296);
 }
 

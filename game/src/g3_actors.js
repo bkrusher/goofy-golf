@@ -214,6 +214,10 @@ function buildActors(S, h) {
   h.bumpers.forEach(b => { const g = buildBumper(b); g.position.set(b.x, at(b.x, b.y), -b.y); D.add(g); A.obs.push([g, 'bumper', b]); });
   A.ballGeo = GEO.sph(0.2, 22, 16);
   A.ballMat = std('#ffffff', { roughness: 0.35, emissive: C3('#30303a'), emissiveIntensity: 0.25 });
+  A.ballMats = { standard: A.ballMat,
+    disco: std('#dcdcf4', { roughness: 0.12, metalness: 0.9, emissive: C3('#8a7ad0'), emissiveIntensity: 0.55 }),
+    dizzy: std('#ff7ad0', { roughness: 0.35, emissive: C3('#a03a80'), emissiveIntensity: 0.45 }),
+    lead: std('#5b6275', { roughness: 0.7, emissive: C3('#20242e'), emissiveIntensity: 0.2 }) };
   A.ghostMat = new T3.MeshBasicMaterial({ color: C3('#ffffff'), transparent: true, opacity: 0.4, depthTest: false, depthWrite: false });
   A.ghostOl = new T3.MeshBasicMaterial({ color: C3('#2b2d42'), transparent: true, opacity: 0.45, depthTest: false, depthWrite: false, side: T3.BackSide });
   S.actors = A; S.actorsHole = h;
@@ -313,7 +317,7 @@ function update3DActors(S, h, dt) {
     // everyone tees off from the same spot: a waiting player's ball that sits exactly under the active ball stays hidden
     const cb = cp.ball, stacked = !isCur && cb && cb.state === 'rest' && b.state === 'rest' && Math.hypot(cb.x - b.x, cb.y - b.y) < 0.06;
     const show = b.state !== 'holed' && !stacked;
-    bb.grp.visible = show; bb.sh.visible = show && b.state !== 'sink';
+    bb.m.material = A.ballMats[p.bt] || A.ballMat; bb.grp.visible = show; bb.sh.visible = show && b.state !== 'sink';
     if (show) {
       let x = b.x, y = b.y, z = b.z, sc = 1;
       if (b.state === 'sink') { const u = clamp(b.sinkT / 0.6, 0, 1); x = lerp(b.sx, h.hole[0], ease(Math.min(1, u * 2))); y = lerp(b.sy, h.hole[1], ease(Math.min(1, u * 2))); z = -u * 0.45; sc = 1 - u * 0.6; }
