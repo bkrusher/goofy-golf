@@ -207,6 +207,7 @@ function ptrUp(e) {
 }
 cv.addEventListener('pointerup', ptrUp);
 cv.addEventListener('pointercancel', ptrUp);
+['touchend', 'click', 'keydown'].forEach(t => document.addEventListener(t, () => Snd.unlock(), { passive: true }));      // iOS only starts sound from some kinds of tap, so try on all of them
 // desktop: mouse wheel / trackpad pinch zooms too (handy for testing)
 cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = toLogical(e); if (window.onWheelZoom) window.onWheelZoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), x, y); }, { passive: false });
 ['touchstart', 'touchmove', 'gesturestart'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));

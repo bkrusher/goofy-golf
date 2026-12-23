@@ -8,8 +8,12 @@ const Snd = (() => {
   const mtof = n => 440 * Math.pow(2, (n - 69) / 12);
   const T = () => ac.currentTime;
 
+  // iPhones mute WebAudio while the ring/silent switch is on silent unless the page says it plays media.
+  // With both sounds and music off, hand the audio back so the player's own music isn't interrupted.
+  function session() { try { if (navigator.audioSession) navigator.audioSession.type = S.sfx || S.mus ? 'playback' : 'ambient'; } catch (e) {} }
   function init() {
     if (ac) return;
+    session();
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; return; }
     master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
     sfxG = ac.createGain(); sfxG.gain.value = S.sfx ? 0.85 : 0; sfxG.connect(master);
@@ -21,7 +25,7 @@ const Snd = (() => {
   }
   function unlock() {
     init();
-    if (ac && ac.state !== 'running') ac.resume();
+    if (ac && ac.state !== 'running') { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); }
   }
   function env(g, t0, atk, dur, vol) {
     g.gain.setValueAtTime(0.0001, t0);
@@ -210,8 +214,8 @@ const Snd = (() => {
     track = name; stepI = 0; if (ac) nextT = ac.currentTime + 0.1;
     if (!timer) timer = setInterval(sched, 40);
   }
-  function setSfx(v) { S.sfx = v; save(); if (ac) { sfxG.gain.value = v ? 0.85 : 0; ambG.gain.value = v ? 1 : 0; } }
-  function setMus(v) { S.mus = v; save(); if (ac) musG.gain.value = v ? 0.2 : 0; }
+  function setSfx(v) { S.sfx = v; save(); session(); if (ac) { sfxG.gain.value = v ? 0.85 : 0; ambG.gain.value = v ? 1 : 0; } }
+  function setMus(v) { S.mus = v; save(); session(); if (ac) musG.gain.value = v ? 0.2 : 0; }
   const _t = { reset() { ac = null; track = null; }, music(tr, n) { const sp = 60 / (tr === 'menu' ? 124 : 100) / 2; for (let i = 0; i < n; i++) playStep(i % 64, i * sp, tr); } };
   return Object.assign({ _t, S, unlock, music, ambience, ambienceOff, setSfx, setMus, seq }, sfx, { get ready() { return !!ac; } });
 })();
