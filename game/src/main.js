@@ -7,5 +7,5 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.hole && ['aim', 'swing', 'flight', 'settle', 'walk'].includes(G.state)) G.paused = true; });
-window.__g = { startGifts, giftPick, finishGifts, GIFTS, applyMod, MOD_get: () => MOD, startDial, dialTap, dialNeedle, startSwing, pickClub, nextTurn, walkTo, predictShot, calcRanges, camFocus, gH, gGrad, cellAt, CAM, IMGI, makeHole, launchBall, G, update, render, CLUBS, startRound, startHole, mullyRedo, mullyKeep, mullyOffer, shotDone, activeGifts, nextHoleOrFinal, evt, FX, POPS, UI, Snd, holeTerm, finishHolePlayer, showFinal, cur, aimInfo, simulate };
+window.__g = { startGifts, giftPick, trapPick, startTrapSetup, trapTap, trapPlace, trapProblem, startHole, makeHole, physCell, TRAPS, finishGifts, GIFTS, applyMod, MOD_get: () => MOD, startDial, dialTap, dialNeedle, startSwing, pickClub, nextTurn, walkTo, predictShot, calcRanges, camFocus, gH, gGrad, cellAt, CAM, IMGI, makeHole, launchBall, G, update, render, CLUBS, startRound, startHole, mullyRedo, mullyKeep, mullyOffer, shotDone, activeGifts, nextHoleOrFinal, evt, FX, POPS, UI, Snd, holeTerm, finishHolePlayer, showFinal, cur, aimInfo, simulate };
 loadAssets().then(() => { setState('title'); requestAnimationFrame(frame); window.__ready = true; });

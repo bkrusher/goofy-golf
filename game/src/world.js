@@ -28,16 +28,59 @@ const LIE = {
 };
 const LIE_DEF = { pw: [1, 1, 1, 1], er: [1, 1, 1, 1], label: '' };
 const lieAt = (h, x, y) => {      // gifts scale the lie penalties: MOD.lie 0 = none, 1 = normal, 2 = double
-  const L = LIE[cellAt(h, x, y)]; if (!L) return LIE_DEF; if (MOD.lie === 1) return L;
+  const L = LIE[physCell(h, x, y)]; if (!L) return LIE_DEF; if (MOD.lie === 1) return L;
   return { label: L.label, pw: L.pw.map(v => clamp(1 - (1 - v) * MOD.lie, 0.12, 1)), er: L.er.map(v => 1 + (v - 1) * MOD.lie) };
 };
 const isHaz = c => c === '~' || c === 'l';
 const BR = 0.2;            // ball radius
 const maxStrokes = par => Math.max(8, par + 4);
 // gift modifiers for the player who is about to swing (set by the game before each turn)
-let MOD = { dist: 1, boostD: 1, boostI: 1, wind: 1, cup: 1, cupR: 1, lie: 1, roll: 1, green: 1 };
+let MOD = { ball: null, ad: [1, 1, 1, 1], aerr: [1, 1, 1, 1], dist: 1, boostD: 1, boostI: 1, wind: 1, cup: 1, cupR: 1, lie: 1, roll: 1, green: 1 };
 let PRED = false;          // true while previewing a shot: no events, no obstacles
 
+// ---------- hidden traps: placed between holes, live for one hole, unseen until something touches them.
+// physCell is what the ball feels. The map, aim preview and screens use plain cellAt, so an unfound trap never shows up there.
+const TRAPS = {
+  sand: { name: 'SAND PIT', col: '#f0d890', cell: 's', desc: 'HEAVY SAND LIE' },
+  mud: { name: 'MUD PATCH', col: '#8a6040', cell: 'm', desc: 'STICKY MUD LIE' },
+  banana: { name: 'BANANA PEEL', col: '#ffe040', desc: 'SKIDS BALL SIDEWAYS' },
+  boing: { name: 'BOING PAD', col: '#ff6ab4', desc: 'POPS BALL BACK UP' },
+  glue: { name: 'GLUE PUDDLE', col: '#9be070', desc: 'STOPS THE BALL DEAD' },
+};
+const TRAP_IDS = Object.keys(TRAPS), TRAP_R = 0.7;
+function trapAt(h, x, y) {
+  if (!h.traps) return null;
+  for (const t of h.traps) if ((x - t.x) * (x - t.x) + (y - t.y) * (y - t.y) < t.r * t.r) return t;
+  return null;
+}
+function physCell(h, x, y) {
+  const c = cellAt(h, x, y);
+  if (!h.traps || !h.traps.length || c === '#' || c === '~' || c === 'l') return c;
+  for (const t of h.traps) {
+    if (!TRAPS[t.type].cell || (PRED && !t.found)) continue;
+    if ((x - t.x) * (x - t.x) + (y - t.y) * (y - t.y) < t.r * t.r) return TRAPS[t.type].cell;
+  }
+  return c;
+}
+function trapStep(h, b, dt) {
+  if (b.z > 0.45) return;
+  const used = b.tUsed || (b.tUsed = []);
+  for (const t of h.traps) {      // traps may overlap: every one under the ball applies
+    if ((b.x - t.x) * (b.x - t.x) + (b.y - t.y) * (b.y - t.y) >= t.r * t.r) continue;
+    if (!t.found) { t.found = true; evt('trap', { x: b.x, y: b.y, type: t.type, by: t.by }); }
+    if (b.state !== 'roll') continue;
+    if (t.type === 'glue') { const k = Math.exp(-16 * dt); b.vx *= k; b.vy *= k; continue; }
+    if (used.includes(t)) continue;
+    if (t.type === 'banana') {
+      used.push(t); const sp = Math.max(Math.hypot(b.vx, b.vy), 3.2) * 1.05, a = Math.atan2(b.vy, b.vx) + (Math.random() < 0.5 ? -1 : 1) * rnd(1.1, 1.9);
+      b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; evt('trapfx', { x: b.x, y: b.y, type: 'banana' });
+    } else if (t.type === 'boing') {
+      used.push(t); const sp = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx) + rnd(-0.5, 0.5);
+      b.vx = Math.cos(a) * sp * 0.6; b.vy = Math.sin(a) * sp * 0.6; b.state = 'air'; b.vz = Math.max(5.5, sp * 0.8); b.z = 0.03; evt('trapfx', { x: b.x, y: b.y, type: 'boing' });
+      return;
+    }
+  }
+}
 function cellAt(h, x, y) {
   const i = Math.floor(x / h.cs), j = Math.floor(y / h.cs);
   if (i < 0 || j < 0 || i >= h.gw || j >= h.gh) return '#';
@@ -128,6 +171,7 @@ function makeHole(idx, weather, num) {
   h.birds.forEach(b => updateBirdPos(b));
   h.walkers.forEach(w => updateWalkerPos(w));
   updateGates(h, 0); updateMoles(h);
+  h.hedges = genHedges(h);
   return h;
 }
 function updateWalkerPos(w) {
@@ -232,8 +276,9 @@ function stepBall(h, b, dt) {
   const wt = WEATHER[h.weather], air = b.state === 'air';
   const sp0 = Math.hypot(b.vx, b.vy);
   let ax = 0, ay = 0;
-  if (air) { ax = KDRAG * (h.wvx * MOD.wind - b.vx); ay = KDRAG * (h.wvy * MOD.wind - b.vy); }          // drag pulls the ball toward the moving air
-  else if (cellAt(h, b.x, b.y) !== 'g') { const k = 0.008 * h.mph * MOD.wind * clamp(sp0, 0, 1); ax = h.wdx * k; ay = h.wdy * k; }      // greens are sheltered: putting is only pace and aim
+  const bl = b.bl || BALLS.standard, mw = MOD.wind * bl.wind;
+  if (air) { ax = KDRAG * (h.wvx * mw - b.vx); ay = KDRAG * (h.wvy * mw - b.vy); }          // drag pulls the ball toward the moving air
+  else if (cellAt(h, b.x, b.y) !== 'g') { const k = 0.008 * h.mph * mw * clamp(sp0, 0, 1); ax = h.wdx * k; ay = h.wdy * k; }      // greens are sheltered: putting is only pace and aim
   const zf = air ? 3.0 : 4.2 * clamp(sp0, 0, 1);
   for (const z of h.zones) {
     const r = z.rect;
@@ -242,6 +287,7 @@ function stepBall(h, b, dt) {
   const g0 = gH(h, b.x, b.y);
   if (air) {
     b.vx += ax * dt; b.vy += ay * dt; b.vz -= GRAV * dt;
+    if (b.curve) { const w = b.curve * dt, c = Math.cos(w), s = Math.sin(w), vx = b.vx * c - b.vy * s; b.vy = b.vx * s + b.vy * c; b.vx = vx; }      // dizzy ball: the flight bends by itself
     b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     b.z -= gH(h, b.x, b.y) - g0;                                  // ball height above the (moving) ground
     if (b.z <= 0) {
@@ -250,7 +296,7 @@ function stepBall(h, b, dt) {
       if (vn < 0) { b.z = 0; landBall(h, b, gr[0], gr[1], nn, vn); if (b.state === 'dead') return; } else b.z = 0.002;
     }
   } else {
-    const cell = cellAt(h, b.x, b.y), fr = FR[cell] || FR['.'];
+    const cell = physCell(h, b.x, b.y), fr = FR[cell] || FR['.'];
     const gr = (b.club === 'putter' && cell === 'g') ? NO_SLOPE : gGrad(h, b.x, b.y), gm2 = gr[0] * gr[0] + gr[1] * gr[1], sl = 1 / (1 + gm2), cosf = Math.sqrt(sl);
     b.vx += (ax - ROLLK * GRAV * gr[0] * sl) * dt; b.vy += (ay - ROLLK * GRAV * gr[1] * sl) * dt;   // hills pull it downhill
     const bl = BELT[cell]; if (bl) { b.vx += bl[0] * 3.6 * dt; b.vy += bl[1] * 3.6 * dt; b.onBelt = true; } else b.onBelt = false;
@@ -267,10 +313,12 @@ function stepBall(h, b, dt) {
     }
   }
   b.rot += Math.hypot(b.vx, b.vy) * dt;
+  if (h.hedges.length && b.state !== 'dead') hedgeHits(h, b);
   // walls (only low shots; skip when the ball is already out in the void)
   if (b.z < 0.68 && cellAt(h, b.x, b.y) !== '#') resolveWalls(h, b);
   if (b.z < 0.68 && !PRED) obstacleHits(h, b, dt);
   if (b.state === 'dead') return;
+  if (!PRED && h.traps && h.traps.length) trapStep(h, b, dt);
   // water (grounded ball rolls in)
   if (b.state === 'roll' && cellAt(h, b.x, b.y) === '~') { b.state = 'dead'; b.deadT = 0; evt('splash', { x: b.x, y: b.y }); return; }
   if (b.state === 'roll' && cellAt(h, b.x, b.y) === 'l') { b.state = 'dead'; b.deadT = 0; evt('burn', { x: b.x, y: b.y }); return; }
@@ -289,6 +337,36 @@ function stepBall(h, b, dt) {
   } else { b.beltT = 0; b.slipT = 0; }
 }
 
+// tall lone obstacles (trees, spires, cacti...) too high to fly over, so the ball has to be shaped or aimed round them
+const HEDGE_H = 5.5, HEDGE_R = 0.55;
+function genHedges(h) {      // one or two lone tall objects near the line to the green; shape round them or aim off
+  const out = [], tx = h.tee[0], ty = h.tee[1], hx = h.hole[0], hy = h.hole[1], L = Math.hypot(hx - tx, hy - ty);
+  if (L * YPU < 200) return out;
+  const ux = (hx - tx) / L, uy = (hy - ty) / L, px = -uy, py = ux, bad = c => c === '#' || c === '~' || c === 'l' || c === 'g';
+  const put = (d, o, kind) => {
+    const x = tx + ux * d + px * o, y = ty + uy * d + py * o;
+    for (const [dx, dy] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) if (bad(cellAt(h, x + dx, y + dy))) return false;
+    out.push({ x, y, r: 0.8, hgt: HEDGE_H, kind }); return true;
+  };
+  const sg = h.idx % 2 ? 1 : -1, d1 = clamp(L * 0.33, 7.5, 11);
+  if (!put(d1, sg * 0.7, h.idx % 3)) put(d1 + 1.5, -sg * 0.7, h.idx % 3);
+  if (L > 22 && h.idx % 3 !== 1) put(clamp(L * 0.62, d1 + 7, L - 6), -sg * 1.1, (h.idx + 1) % 3);      // a second one further on, on the other side
+  return out;
+}
+function hedgeHits(h, b) {
+  for (const m of h.hedges) {
+    if (b.z > m.hgt) continue;
+    const dx = b.x - m.x, dy = b.y - m.y, d = Math.hypot(dx, dy), rr = m.r + BR;
+    if (d < rr) {
+      const nx = d > 1e-4 ? dx / d : 0, ny = d > 1e-4 ? dy / d : 1, vn = b.vx * nx + b.vy * ny;
+      b.x = m.x + nx * rr; b.y = m.y + ny * rr;
+      if (vn < 0) { b.vx -= 1.15 * vn * nx; b.vy -= 1.15 * vn * ny; }
+      b.vx *= 0.8; b.vy *= 0.8; b.wallHits++;
+      if (!PRED && (!m.cd || m.cd <= 0)) { m.cd = 0.2; evt('bumper', { x: m.x, y: m.y }); }
+    }
+    if (m.cd > 0) m.cd -= 0.01;
+  }
+}
 function resolveWalls(h, b) {
   const R = BR, T = 0.15, cs = h.cs, cx = Math.floor(b.x / cs), cy = Math.floor(b.y / cs);
   for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iy = cy - 1; iy <= cy + 1; iy++) {
@@ -446,21 +524,24 @@ function obstacleHits(h, b, dt) {
 }
 
 function landBall(h, b, gx, gy, nn, vn) {
-  const cell = cellAt(h, b.x, b.y), hs = Math.hypot(b.vx, b.vy);
+  const cell = physCell(h, b.x, b.y), hs = Math.hypot(b.vx, b.vy);
   if (cell === '#') { b.state = 'dead'; b.deadT = 0; evt('ob', { x: b.x, y: b.y }); return; }
+  if (cell === '~' && (b.bl || BALLS.standard).skip && b.skips < 3 && hs > 1.6) {      // disco ball skips across the water like a stone
+    b.skips++; b.vz = Math.max(3.2, -vn * 0.55); b.vx *= 0.86; b.vy *= 0.86; b.z = 0.02; b.state = 'air'; if (!PRED) evt('skip', { x: b.x, y: b.y }); return;
+  }
   if (cell === '~') { b.state = 'dead'; b.deadT = 0; evt('splash', { x: b.x, y: b.y }); return; }
   if (cell === 'l') { b.state = 'dead'; b.deadT = 0; evt('burn', { x: b.x, y: b.y }); return; }
   const d = Math.hypot(h.hole[0] - b.x, h.hole[1] - b.y);
-  if (!PRED && d < 0.3 * MOD.cupR && hs < 4.5) { sinkBall(h, b, true); return; }
+  if (!PRED && d < LAND_R * MOD.cupR && hs < LAND_V) { sinkBall(h, b, true); return; }
   if (b.bounces === 0) evt('landing', { x: b.x, y: b.y, dHole: d, cell });
   if (cell === 's') { b.vz = 0; b.vx *= 0.1; b.vy *= 0.1; b.state = 'roll'; b.vzs = undefined; evt('sand', { x: b.x, y: b.y }); return; }
   if (cell === 'm') { b.vz = 0; b.vx *= 0.06; b.vy *= 0.06; b.state = 'roll'; b.vzs = undefined; evt('mud', { x: b.x, y: b.y }); return; }
   // bounce off the ground *surface*: reflect the normal part (with the surface's restitution), keep part of the sliding part
   const nx = -gx / nn, ny = -gy / nn, nz = 1 / nn;
-  const e = (BOUNCE_E[cell] != null ? BOUNCE_E[cell] : 0.5) * WEATHER[h.weather].bounce;
+  const bl = b.bl || BALLS.standard, e = (BOUNCE_E[cell] != null ? BOUNCE_E[cell] : 0.5) * WEATHER[h.weather].bounce * bl.be;
   let kt = b.bounces === 0 ? b.keep * (cell === 'g' ? b.gk : 1) : 0.8;     // fast greens let the ball release further
   let tx = b.vx - vn * nx, ty = b.vy - vn * ny, tz = b.vz - vn * nz;       // sliding part of the velocity
-  if (!PRED && b.hop && b.bounces < 2) {      // firm turf is lumpy: long clubs hop about unpredictably, a wedge just plops
+  if (!PRED && b.hop && b.bounces < bl.hopN) {      // firm turf is lumpy: long clubs hop about unpredictably, a wedge just plops
     kt *= 1 + b.hop * (rnd(-1, 1) + rnd(-1, 1)) / 2; const a = b.hop * 0.4 * rnd(-1, 1), ca = Math.cos(a), sa = Math.sin(a);
     const rx = tx * ca - ty * sa, ry = tx * sa + ty * ca; tx = rx; ty = ry;
   }
@@ -471,17 +552,20 @@ function landBall(h, b, gx, gy, nn, vn) {
   if (rebound < 1.3 || b.bounces > 7) { b.vx = tx * kt; b.vy = ty * kt; b.vz = 0; b.state = 'roll'; b.vzs = gx * b.vx + gy * b.vy; }
 }
 
-const CUP_V0 = 1.5;      // a ball arriving faster than ~1.3 skips the cup: hit a putt too hard and it runs past
+let AIR_DEG = [0.5, 0.8, 2.6], AIR_PW = [0.02, 0.025, 0.045];      // luck left in a perfectly timed swing, per club [driver, iron, wedge]: aim in degrees, power as a fraction
+let LOFT_PULL = 0.5;
+let LAND_R = 0.04, LAND_V = 2.0;      // a chip landing this close to the cup (world units) and slower than this drops straight in
+let CUP_V0 = 1.0, PULL_R = 0.2, PULL_K = 8, SINK_R = 0.09;      // cup: speed that still drops, pull radius and strength, sink radius (world units)
 function checkCup(h, b, dt) {
-  const CUP_V = CUP_V0 * MOD.cup;
+  const CUP_V = CUP_V0 * MOD.cup, lf = b.lofted && b.bl !== undefined ? LOFT_PULL : 1, PR = PULL_R * lf;      // a chip that is still rolling gets a weaker cup pull than a putt
   if (b.state === 'sink') return;
   const dx = h.hole[0] - b.x, dy = h.hole[1] - b.y, d = Math.hypot(dx, dy), sp = Math.hypot(b.vx, b.vy);
   if (b.state === 'air' && b.z > 0.35) return;
-  if (d > 0.35 * MOD.cupR) b.lip = false;
+  if (d > PR * MOD.cupR) b.lip = false;
   // a slow ball is pulled toward the cup; a fast one skips over it (or lips out)
-  if (b.state === 'roll' && d < 0.35 * MOD.cupR && sp < CUP_V && d > 1e-4) { const k = 14 * (1 - sp / CUP_V) * dt; b.vx += dx / d * k; b.vy += dy / d * k; }
-  if (d < 0.15 * MOD.cupR) {
-    if (sp < CUP_V * 0.85 || (b.state === 'air' && sp < 4.5)) sinkBall(h, b, b.lofted);
+  if (b.state === 'roll' && d < PR * MOD.cupR && sp < CUP_V && d > 1e-4) { const k = PULL_K * (1 - sp / CUP_V) * dt; b.vx += dx / d * k; b.vy += dy / d * k; }
+  if (d < (b.state === 'air' ? LAND_R : SINK_R) * MOD.cupR) {
+    if (sp < CUP_V * 0.85 || (b.state === 'air' && sp < LAND_V)) sinkBall(h, b, b.lofted);
     else if (sp < CUP_V * 1.3 && !b.lip) {
       b.lip = true; const a = (Math.random() < .5 ? 1 : -1) * rnd(0.6, 0.9), c = Math.cos(a), s = Math.sin(a);
       const vx = b.vx * c - b.vy * s, vy = b.vx * s + b.vy * c; b.vx = vx * 0.85; b.vy = vy * 0.85; evt('lipout', { x: b.x, y: b.y });
@@ -497,16 +581,21 @@ function sinkBall(h, b, byAir) {
 function launchVel(h, b, clubIdx, power, dir) {      // velocity of a shot from where the ball lies now
   const C = CLUBS[clubIdx], lie = lieAt(h, b.x, b.y), pwm = lie.pw[clubIdx];
   if (C.air) {
-    const dm = MOD.dist * (clubIdx === 0 ? MOD.boostD : clubIdx === 1 ? MOD.boostI : 1), v = C.vmax * Math.sqrt(dm * clamp(power * pwm, 0.002, 1.2)), th = C.loft * Math.PI / 180;
+    const dm = MOD.dist * MOD.ad[clubIdx] * (clubIdx === 0 ? MOD.boostD : clubIdx === 1 ? MOD.boostI : 1), v = C.vmax * Math.sqrt(dm * clamp(power * pwm, 0.002, 1.2)), th = C.loft * Math.PI / 180;
     return { vx: Math.cos(dir) * v * Math.cos(th), vy: Math.sin(dir) * v * Math.cos(th), vz: v * Math.sin(th) };
   }
   const sp = C.speed * power * pwm;
   return { vx: Math.cos(dir) * sp, vy: Math.sin(dir) * sp, vz: 0 };
 }
 // preview: where would this shot go (no error, no obstacles)?  path = flight arc, land = first touchdown, rest = where it stops
+// shot shape: the player can bend a long club's flight. Draw curves left, fade curves right (shape +1 = draw, -1 = fade, 0 = straight)
+const SHAPE_TH = 0.5, SHAPE_COST = 0.06;      // total turn of the flight (radians) and the share of distance given up for a shaped shot
+function shapeOf(p, clubIdx) { return (CLUBS[clubIdx].air && p && p.shape) || 0; }
+function shapePw(p, clubIdx) { const s = shapeOf(p, clubIdx); return s ? 1 - SHAPE_COST * (p.arch === 'sniper' ? 0.5 : 1) : 1; }      // sniper loses half as much
+function shapeRate(s, vz) { return s ? s * SHAPE_TH / Math.max(0.4, 2 * vz / GRAV) : 0; }      // turn per second, spread over the whole flight
 function predictShot(h, p, clubIdx, power, dir) {
-  const C = CLUBS[clubIdx], b0 = p.ball, v = launchVel(h, b0, clubIdx, power, dir);
-  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, keep: C.keep, gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
+  const C = CLUBS[clubIdx], b0 = p.ball, v = launchVel(h, b0, clubIdx, power * shapePw(p, clubIdx), dir);
+  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, bl: C.air ? MOD.ball || BALLS.standard : BALLS.standard, skips: 0, curve: shapeRate(shapeOf(p, clubIdx), v.vz), keep: (C.keep || 0.5) * (C.air && MOD.ball ? MOD.ball.keep : 1), gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
   const path = [], dt = 0.01; let land = null, tAir = 0, tLand = 0;
   PRED = true;
   try {
@@ -523,7 +612,7 @@ function predictShot(h, p, clubIdx, power, dir) {
 // a long club feathered at low power is harder to control than a short club swung properly: spread grows as power drops
 function shotErr(h, b, clubIdx, power) {
   const C = CLUBS[clubIdx], p = clamp(power, 0, 1);      // the harder the swing, the wider the miss (never wild)
-  return C.err * (0.35 + 0.65 * p * p) * lieAt(h, b.x, b.y).er[clubIdx];
+  return C.err * (0.35 + 0.65 * p * p) * lieAt(h, b.x, b.y).er[clubIdx] * MOD.aerr[clubIdx];
 }
 function launchBall(h, p, clubIdx, power, dir, dial) {
   const b = p.ball, C = CLUBS[clubIdx];
@@ -531,8 +620,8 @@ function launchBall(h, p, clubIdx, power, dir, dial) {
   b.lastX = b.x; b.lastY = b.y; b.startX = b.x; b.startY = b.y;
   let maxErr = shotErr(h, b, clubIdx, power), errDeg, pw;
   if (dial) {      // timing dial: the player's two taps decided the miss; only a whisper of luck is left
-    maxErr = dial.maxErr; errDeg = dial.errDeg + ((rnd(-1, 1) + rnd(-1, 1)) / 2) * (C.air ? 0.35 : 0.12);
-    const pn = C.pn * 0.2; pw = clamp(power * (1 + rnd(-pn, pn)), 0.03, 1.05);
+    maxErr = dial.maxErr; errDeg = dial.errDeg + ((rnd(-1, 1) + rnd(-1, 1)) / 2) * (C.air ? AIR_DEG[clubIdx] : 0.12);
+    const pn = C.air ? AIR_PW[clubIdx] : C.pn * 0.2; pw = clamp(power * (1 + rnd(-pn, pn)), 0.03, 1.05);
   } else {
     const e = (rnd(-1, 1) + rnd(-1, 1)) / 2;                 // triangular bias to the middle
     errDeg = e * maxErr;
@@ -540,13 +629,15 @@ function launchBall(h, p, clubIdx, power, dir, dial) {
   }
   const ang = dir + errDeg * Math.PI / 180;
   b.club = C.id; b.lofted = C.air; b.bounces = 0; b.wallHits = 0; b.lip = false; b.grace = []; b.beltT = 0; b.vzs = undefined;
-  let v = launchVel(h, b, clubIdx, pw, ang), air = C.air;
+  let v = launchVel(h, b, clubIdx, pw * shapePw(p, clubIdx), ang), air = C.air;
   if (dial && dial.topped) {      // over-swung: the ball is topped and dribbles about 10 yards along the ground
     const fr = FR[cellAt(h, b.x, b.y)] || FR['.'], wf = WEATHER[h.weather].fr, f0 = fr[0] * wf, f1 = fr[1] * wf, Dd = 10 / YPU;
     let lo = 0.1, hi = 6; for (let i = 0; i < 30; i++) { const s = (lo + hi) / 2, d = s / f1 - f0 / (f1 * f1) * Math.log(1 + f1 * s / f0); if (d < Dd) lo = s; else hi = s; }
     const s = (lo + hi) / 2; v = { vx: Math.cos(ang) * s, vy: Math.sin(ang) * s, vz: 0 }; air = false; b.lofted = false;
   }
-  b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.keep = (C.keep || 0.5) * (air ? MOD.roll : 1); b.gk = C.gk || 1; b.hop = C.hop || 0;
+  b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.bl = air ? MOD.ball || BALLS.standard : BALLS.standard; b.skips = 0; b.tUsed = [];      // putts and topped shots always use the standard ball
+  b.keep = (C.keep || 0.5) * (air ? MOD.roll : 1) * b.bl.keep; b.gk = C.gk || 1; b.hop = Math.max((C.hop || 0) * b.bl.hopm, b.bl.hop);
+  b.curve = (b.bl.curve ? (Math.random() < 0.5 ? -1 : 1) * rnd(0.15, 0.3) : 0) + (air ? shapeRate(shapeOf(p, clubIdx), v.vz) : 0);
   if (air) { b.state = 'air'; b.z = 0.01; } else { b.state = 'roll'; b.z = 0; }
   // don't get bonked by things we're already standing on
   for (const s of h.sweepers) if (sweepClosest(s, b).d < 0.5 + s.rad + BR) b.grace.push(s);

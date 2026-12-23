@@ -9,9 +9,15 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
 // camera: the hole's picture is big; CAM is the top-left corner of the 180x320 window looking at it
 const IMGI = { w: 180, h: 320, cx: 4.5, ty: 8.55 };
-const CAM = { x: 0, y: 0, tx: 0, ty: 0 };
-const proj = (x, y, z = 0) => [IMGI.w / 2 + (x - IMGI.cx) * 20 - CAM.x, IMGI.h / 2 - ((y - IMGI.ty) * SIN + z * COS) * 20 - CAM.y];
-const unproj = (px, py) => [(px + CAM.x - IMGI.w / 2) / 20 + IMGI.cx, (IMGI.h / 2 - py - CAM.y) / (20 * SIN) + IMGI.ty];
+const CAM = { x: 0, y: 0, tx: 0, ty: 0, z: 1 };       // z = zoom about the screen centre (3D only)
+const proj = (x, y, z = 0) => {
+  const px = IMGI.w / 2 + (x - IMGI.cx) * 20 - CAM.x, py = IMGI.h / 2 - ((y - IMGI.ty) * SIN + z * COS) * 20 - CAM.y, k = CAM.z;
+  return k === 1 ? [px, py] : [90 + (px - 90) * k, 160 + (py - 160) * k];
+};
+const unproj = (px, py) => {
+  const k = CAM.z; if (k !== 1) { px = 90 + (px - 90) / k; py = 160 + (py - 160) / k; }
+  return [(px + CAM.x - IMGI.w / 2) / 20 + IMGI.cx, (IMGI.h / 2 - py - CAM.y) / (20 * SIN) + IMGI.ty];
+};
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 // ---------- canvases ----------
@@ -163,19 +169,35 @@ function toLogical(e) {
   const r = cv.getBoundingClientRect();
   return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
 }
+const touches = new Map(); let pinch = null, pinchLock = false;
+const pinchDist = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+const pinchMid = () => { const [a, b] = [...touches.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   Snd.unlock();
-  const [x, y] = toLogical(e); ptr.x = x; ptr.y = y; ptr.down = true;
+  const [x, y] = toLogical(e); touches.set(e.pointerId, [x, y]);
+  if (touches.size === 2) {         // second finger: pinch to zoom, cancel whatever the first finger started
+    pinch = { d0: pinchDist() }; pinchLock = true; ptr.down = false; ptr.hit = null; UI.press = null;
+    if (window.onPinchStart) window.onPinchStart();
+    return;
+  }
+  if (touches.size > 2 || pinchLock) return;
+  ptr.x = x; ptr.y = y; ptr.down = true;
   ptr.hit = hit(x, y); UI.press = ptr.hit ? ptr.hit.id : null;
   if (window.onPtrDown) window.onPtrDown(x, y, ptr.hit);
 });
 cv.addEventListener('pointermove', e => {
-  const [x, y] = toLogical(e); ptr.x = x; ptr.y = y;
+  const [x, y] = toLogical(e);
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, [x, y]);
+  if (pinch && touches.size === 2) { const m = pinchMid(); if (window.onPinch) window.onPinch(pinchDist() / pinch.d0, m[0], m[1]); return; }
+  if (pinchLock) return;
+  ptr.x = x; ptr.y = y;
   if (ptr.down && window.onPtrMove) window.onPtrMove(x, y);
 });
 function ptrUp(e) {
   Snd.unlock();
+  touches.delete(e.pointerId);
+  if (pinchLock) { if (touches.size < 2) pinch = null; if (touches.size === 0) pinchLock = false; return; }
   if (!ptr.down) return; ptr.down = false;
   const [x, y] = toLogical(e); ptr.x = x; ptr.y = y;
   const h = hit(x, y); const pressed = UI.press; UI.press = null;
@@ -185,5 +207,8 @@ function ptrUp(e) {
 }
 cv.addEventListener('pointerup', ptrUp);
 cv.addEventListener('pointercancel', ptrUp);
+['touchend', 'click', 'keydown'].forEach(t => document.addEventListener(t, () => Snd.unlock(), { passive: true }));      // iOS only starts sound from some kinds of tap, so try on all of them
+// desktop: mouse wheel / trackpad pinch zooms too (handy for testing)
+cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = toLogical(e); if (window.onWheelZoom) window.onWheelZoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), x, y); }, { passive: false });
 ['touchstart', 'touchmove', 'gesturestart'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 document.addEventListener('contextmenu', e => e.preventDefault());

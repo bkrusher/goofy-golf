@@ -146,7 +146,7 @@ function drawGolfer(p, h) {
     ctx.fillStyle = NAVY; ctx.fillRect(Math.round(sx) - 5, Math.round(by) - 1, 11, 7);
     ctx.fillStyle = p.col; ctx.fillRect(Math.round(sx) - 4, Math.round(by), 9, 5);
     ctx.fillStyle = NAVY; ctx.fillRect(Math.round(sx) - 1, Math.round(by) + 6, 3, 3); ctx.fillRect(Math.round(sx), Math.round(by) + 9, 1, 1);
-    drawText('P' + (p.id + 1), sx + 1, by - 1, { al: 'c', col: NAVY });
+    drawText(pnm(p.id), sx + 1, by - 1, { al: 'c', col: NAVY });
   }
 }
 function drawAim(h, p) {
@@ -171,7 +171,7 @@ function drawAim(h, p) {
     const [ex, ey] = pt(pr.land[0], pr.land[1], 0), k = 1 + 0.12 * Math.sin(G.t * 9);
     ctx.strokeStyle = NAVY; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(ex, ey + 1, 6 * k, 3 * k, 0, 0, 6.2832); ctx.stroke();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(ex, ey, 6 * k, 3 * k, 0, 0, 6.2832); ctx.stroke();
-    drawText(Math.round(info.power * 100) + '%  ' + Math.round(pr.carry * YPU) + 'YD', ex, ey - 15, { al: 'c', col: '#fff', ol: NAVY });
+    drawText(Math.round(info.power * 100) + '%  ' + Math.round(pr.carry * YPU) + 'YD', ex, ey < 112 ? ey + 7 : ey - 15, { al: 'c', col: '#fff', ol: NAVY });
   } else {
     // putts have no landing spot: a short fading line shows the direction only
     const Lmax = Math.max(0.8, pr.dist * 0.6); let n = 0, lx = b.x, ly = b.y;
@@ -343,9 +343,9 @@ function drawHud() {
   const h = G.hole, p = cur(), C = CLUBS[p.club];
   panel(5, 5, 170, 29);
   drawText(`HOLE ${h.num}/${G.holes.length}  PAR ${h.spec.par}`, 11, 9, { col: NAVY });
-  if (G.players.length === 2) {
+  if (G.players.length > 1) {
     ctx.fillStyle = NAVY; ctx.fillRect(10, 20, 5, 9); ctx.fillStyle = p.col; ctx.fillRect(11, 21, 3, 7);
-    drawText(`P${p.id + 1} ${p.name}  STK ${p.strokes}`, 18, 21, { col: '#8a6bb0' });
+    drawText(`${p.name}  STK ${p.strokes}`, 18, 21, { col: '#8a6bb0' });
   } else drawText(`STROKE ${p.strokes}`, 11, 21, { col: '#8a6bb0' });
   // weather + wind
   hudDraw('weather_' + h.weather, 131, 7);
@@ -357,14 +357,21 @@ function drawHud() {
   // buttons under the top panel
   button('pause', 160, 38, 14, 14, '', () => { G.paused = true; }, { fill: '#f0e8d8', icon: icoPause });
   button('snd', 143, 38, 14, 14, '', () => { Snd.setSfx(!Snd.S.sfx); Snd.setMus(Snd.S.sfx); }, { fill: Snd.S.sfx ? MINT : '#d8d0c0', icon: icoSpeaker(Snd.S.sfx) });
-  button('scout', 5, 38, 38, 14, 'SCOUT', () => { G.scout = !G.scout; G.pan = null; G.drag = null; Snd.pop(); }, { fill: G.scout ? MINT : '#f0e8d8' });
+  button('scout', 5, 38, 38, 14, G.scout ? 'HIT' : 'SCOUT', () => { G.scout = !G.scout; G.pan = null; G.drag = null; G.camFree = false; G.aimPred = null; G.zoomT = Math.min(G.zoomT, 1.3); Snd.pop(); }, { fill: G.scout ? PINK : '#f0e8d8' });
   giftChips(p);
   button('map', 46, 38, 30, 14, 'MAP', () => { if (G.state === 'aim') { Snd.pop(); mapOpen(); } }, { fill: '#f0e8d8' });
   if (!(G.drag && G.state === 'aim')) drawHoleHint(h);
   drawCancelZone();
+  if (G.state === 'aim' && !G.drag && CLUBS[p.club].air) {      // shape pad: draw / straight / fade (long clubs only)
+    [['DRAW', 1, 5], ['STR', 0, 33], ['FADE', -1, 53 + 5]].forEach(([lb, v, px], k) => {
+      const x = 5 + k * 29, sel = (p.shape || 0) === v;
+      button('shape' + k, x, 55, 27, 13, lb, () => { p.shape = v; G.aimPred = null; Snd.pop(); }, { fill: sel ? YEL : '#f0e8d8', sc: 1 });
+    });
+    if (p.shape) drawText((p.shape > 0 ? 'DRAW CURVES LEFT' : 'FADE CURVES RIGHT') + (p.arch === 'sniper' ? '  -3% YDS' : '  -6% YDS'), 5, 70, { col: NAVY, ol: '#fff' });
+  }
   // bottom bar
   panel(5, 291, 170, 25);
-  if (G.players.length === 2) { ctx.fillStyle = p.col; ctx.fillRect(6, 292, 168, 2); }
+  if (G.players.length > 1) { ctx.fillStyle = p.col; ctx.fillRect(6, 292, 168, 2); }
   CLUBS.forEach((c, i) => {
     const x = 9 + i * 21, sel = i === p.club, y = 294 - (sel ? 2 : 0);
     ctx.fillStyle = NAVY; ctx.fillRect(x, y, 19, 20 + (sel ? 0 : 0));
@@ -378,7 +385,7 @@ function drawHud() {
   if (info) {
     const fw = Math.floor((bx1 - bx0 - 2) * info.power);
     for (let x = 0; x < fw; x++) { const t = x / (bx1 - bx0 - 2); ctx.fillStyle = t < 0.5 ? '#5fbf7a' : t < 0.8 ? '#ffe278' : '#ff5c7a'; ctx.fillRect(bx0 + 1 + x, 300, 1, 8); }
-  } else drawText(G.state === 'aim' ? 'PULL BACK' : '', bx0 + 36, 301, { al: 'c', col: '#b8b0c8' });
+  } else drawText(G.state === 'aim' ? (G.scout ? 'PRESS HIT' : 'PULL BACK') : '', bx0 + 36, 301, { al: 'c', col: '#b8b0c8' });
   // club chip: range, lie
   const bl = p.ball, lie = lieAt(h, bl.x, bl.y), cs = p.ranges ? Math.round(p.ranges[p.club] * YPU) : 0;
   const label = p.ranges ? `${C.name} ${C.role}  RNG ${cs}YD` : `${C.name} ${C.role}`;
@@ -442,7 +449,7 @@ function drawBanner(dt) {
   const enter = ease(clamp(t / 0.35, 0, 1));
   bigDraw(p.ch, anim, animFrame(anim, Math.max(0, t - 0.1)), 90, cy + hopY + (1 - enter) * 120, 2, false);
   // stats line
-  const nm = G.players.length === 2 ? `P${p.id + 1} ${p.name}` : p.name;
+  const nm = G.players.length > 1 ? p.name : p.name;
   panel(90 - 62, 262, 124, 14, CREAM); drawText(`${nm}  ${B.kind === 'pick' ? 'MAXED OUT' : B.score + (B.score === 1 ? ' STROKE' : ' STROKES')}`, 90, 266, { al: 'c', col: NAVY });
   if (t > 1.0) drawText('TAP TO CONTINUE', 90, 292, { al: 'c', col: '#fff', a: 0.55 + 0.45 * Math.sin(t * 6) });
 }
@@ -456,12 +463,11 @@ function drawCard(dt) {
   const top = comp ? 10 : 20;
   ctx.fillStyle = PINK; ctx.fillRect(7, top + 1, 166, 15);
   drawText(done ? 'FINAL HOLE DONE!' : `HOLE ${G.holeIdx + 1} DONE!`, 90, top + 5, { al: 'c', col: '#fff', ol: NAVY });
-  const pc = G.players.length, colX = pc === 2 ? [112, 150] : [130];
+  const pc = G.players.length, colX = pc === 3 ? [98, 127, 156] : pc === 2 ? [112, 150] : [130], hw = pc === 3 ? 14 : 17;
   const cy = dense ? 62 : comp ? 68 : 82;
   G.players.forEach((q, i) => {
     miniDraw(q.ch, 'idle', Math.floor(G.t * 2.2 + i) % 2, colX[i], cy, false);
     drawText(q.name, colX[i], cy + 4, { al: 'c', col: NAVY });
-    if (pc === 2) drawText('P' + (i + 1), colX[i], cy + 14, { al: 'c', col: '#8a6bb0' });
   });
   const hy = dense ? 79 : comp ? 88 : 100;
   drawText('HOLE', 14, hy, { col: '#8a6bb0' }); drawText('PAR', 70, hy, { col: '#8a6bb0' });
@@ -476,13 +482,15 @@ function drawCard(dt) {
       if (s === undefined) { drawText('-', cx, y + ro, { al: 'c', col: '#b8b0c8' }); return; }
       const tm = q.terms[r], hit = r === G.holeIdx, pulse = hit ? Math.round(Math.sin(G.t * 8) * 1) : 0;
       if (dense) {
-        ctx.fillStyle = NAVY; ctx.fillRect(cx - 17, y - 2 - pulse, 34, 17 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - 16, y - 1 - pulse, 32, 15 + pulse * 2);
-        drawText(String(s), cx - 10, y + 0, { al: 'c', sc: 2, col: NAVY }); drawText(tm, cx - 2, y + 4, { col: NAVY });
+        ctx.fillStyle = NAVY; ctx.fillRect(cx - hw, y - 2 - pulse, hw * 2, 17 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - hw + 1, y - 1 - pulse, hw * 2 - 2, 15 + pulse * 2);
+        if (pc === 3) drawText(String(s), cx, y + 0, { al: 'c', sc: 2, col: NAVY });       // three players: the box colour tells the term
+        else { drawText(String(s), cx - 10, y + 0, { al: 'c', sc: 2, col: NAVY }); drawText(tm, cx - 2, y + 4, { col: NAVY }); }
       } else if (comp) {
-        ctx.fillStyle = NAVY; ctx.fillRect(cx - 17, y - 2 - pulse, 34, 22 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - 16, y - 1 - pulse, 32, 20 + pulse * 2);
-        drawText(String(s), cx - 10, y + 3, { al: 'c', sc: 2, col: NAVY }); drawText(tm, cx - 2, y + 7, { col: NAVY });
+        ctx.fillStyle = NAVY; ctx.fillRect(cx - hw, y - 2 - pulse, hw * 2, 22 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - hw + 1, y - 1 - pulse, hw * 2 - 2, 20 + pulse * 2);
+        if (pc === 3) drawText(String(s), cx, y + 3, { al: 'c', sc: 2, col: NAVY });
+        else { drawText(String(s), cx - 10, y + 3, { al: 'c', sc: 2, col: NAVY }); drawText(tm, cx - 2, y + 7, { col: NAVY }); }
       } else {
-        ctx.fillStyle = NAVY; ctx.fillRect(cx - 17, y - 1 - pulse, 34, 25 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - 16, y - pulse, 32, 23 + pulse * 2);
+        ctx.fillStyle = NAVY; ctx.fillRect(cx - hw, y - 1 - pulse, hw * 2, 25 + pulse * 2); ctx.fillStyle = TERM_COLS[tm] || '#fff'; ctx.fillRect(cx - hw + 1, y - pulse, hw * 2 - 2, 23 + pulse * 2);
         drawText(String(s), cx, y + 2, { al: 'c', sc: 2, col: NAVY }); drawText(tm, cx, y + 16, { al: 'c', col: NAVY });
       }
     });
@@ -494,9 +502,9 @@ function drawCard(dt) {
     const d = q.total - par; drawText(String(q.total), colX[i], ty + 2, { al: 'c', sc: 2, col: NAVY });
     drawText(d === 0 ? 'EVEN' : (d > 0 ? '+' : '') + d, colX[i], ty + 18, { al: 'c', col: d < 0 ? '#2f9e6a' : d > 0 ? '#d8506c' : NAVY });
   });
-  if (pc === 2) {
-    const [a, b] = [G.players[0].total, G.players[1].total];
-    const lead = a === b ? 'ALL SQUARE!' : `P${a < b ? 1 : 2} LEADS BY ${Math.abs(a - b)}`;
+  if (pc > 1) {
+    const tt = G.players.map(q => q.total), mn = Math.min(...tt), ld = tt.map((v, i) => v === mn ? i : -1).filter(i => i >= 0), rest = tt.filter(v => v !== mn);
+    const lead = ld.length === pc ? 'ALL SQUARE!' : ld.length === 1 ? `${pnm(ld[0])} LEADS BY ${Math.min(...rest) - mn}` : `${ld.map(i => pnm(i)).join(' ')} TIED LEAD`;
     drawText(lead, 90, ty + 32, { al: 'c', col: '#8a6bb0' });
   }
   if (G.card.t > 0.7) drawText(done ? 'TAP FOR RESULTS' : 'TAP FOR NEXT HOLE', 90, dense ? 309 : comp ? 288 : 268, { al: 'c', col: comp ? '#fff' : NAVY, ol: comp ? NAVY : undefined, a: 0.55 + 0.45 * Math.sin(G.t * 6) });
@@ -511,22 +519,28 @@ function drawFinal(dt) {
   for (let i = 0; i < 14; i += 2) { const a0 = i / 14 * 6.283, a1 = (i + 1) / 14 * 6.283; ctx.fillStyle = 'rgba(255,226,120,.14)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a0) * 240, Math.sin(a0) * 240); ctx.lineTo(Math.cos(a1) * 240, Math.sin(a1) * 240); ctx.fill(); }
   ctx.restore();
   const spring = 1 + 0.4 * Math.exp(-t * 6) * Math.cos(t * 16);
-  if (P.length === 2) {
+  if (P.length > 1) {
+    const n3 = P.length === 3;
     if (F.winner >= 0) {
-      const w = P[F.winner], l = P[1 - F.winner];
-      drawText(`P${F.winner + 1} WINS!`, 90, 20, { al: 'c', sc: fitSc(`P${F.winner + 1} WINS!`), col: rainbow(G.t, 0), ol: NAVY, sh: 'rgba(0,0,0,.4)', s: spring });
+      const w = P[F.winner], rest = P.map((q, i) => i).filter(i => i !== F.winner).sort((x, y) => F.tot[x] - F.tot[y] || x - y);
+      drawText(`${pnm(F.winner)} WINS!`, 90, 20, { al: 'c', sc: fitSc(`${pnm(F.winner)} WINS!`), col: rainbow(G.t, 0), ol: NAVY, sh: 'rgba(0,0,0,.4)', s: spring });
       drawText(`${w.name} TAKES THE TROPHY`, 90, 56, { al: 'c', col: '#fff', ol: NAVY });
       ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(66, 176, 30, 7, 0, 0, 6.2832); ctx.fill();
       const wa = Math.floor(G.t / 3) % 2 ? 'moon' : 'krump'; bigDraw(w.ch, wa, animFrame(wa, G.t), 66, 174, 2, false);
-      const la = Math.floor(G.t / 3) % 2 ? 'flipoff' : 'facepalm'; ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(130, 176, 28, 4);
-      bigDraw(l.ch, la, animFrame(la, G.t), 146, 190, 1, false);
-      drawText('LOSER', 146, 194, { al: 'c', col: '#fff' });
+      rest.forEach((ri, k) => {
+        const l = P[ri], la = Math.floor(G.t / 3) % 2 ? 'flipoff' : 'facepalm', lx = n3 ? 122 + k * 34 : 146;
+        ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(lx - 16, 176, 28, 4);
+        bigDraw(l.ch, la, animFrame(la, G.t + k * 0.5), lx, 190, 1, false);
+        drawText(n3 ? (k === 0 ? '2ND' : '3RD') : 'LOSER', lx, 194, { al: 'c', col: '#fff' });
+      });
     } else {
-      drawText("IT'S A TIE!", 90, 22, { al: 'c', sc: 3, col: YEL, ol: NAVY, s: spring });
-      P.forEach((q, i) => bigDraw(q.ch, 'krump', animFrame('krump', G.t + i * .4), 52 + i * 76, 150, 1, false));
+      drawText("IT'S A TIE!", 90, 22, { al: 'c', sc: fitSc("IT'S A TIE!"), col: YEL, ol: NAVY, s: spring });
+      const tw = F.winners && F.winners.length ? F.winners : P.map((q, i) => i);
+      tw.forEach((pi, i) => bigDraw(P[pi].ch, 'krump', animFrame('krump', G.t + i * .4), 90 + (i - (tw.length - 1) / 2) * (tw.length === 3 ? 56 : 76), 150, 1, false));
     }
-    panel(14, 214, 152, 34, CREAM);
-    P.forEach((q, i) => { drawText(`P${i + 1} ${q.name}`, 22, 220 + i * 12, { col: NAVY }); const wc = i === F.winner ? '#2f9e6a' : NAVY; drawText(String(q.total), 84, 220 + i * 12, { col: wc }); drawText(q.scores.join('-'), 160, 220 + i * 12, { al: 'r', col: NAVY }); });
+    const rowsH = P.length * 12 + 10, py = 214 - (P.length - 2) * 8;
+    panel(14, py, 152, rowsH, CREAM);
+    P.forEach((q, i) => { const ry = py + 6 + i * 12; drawText(`${q.name}`, 22, ry, { col: NAVY }); const wc = (F.winners ? F.winners.includes(i) : i === F.winner) && F.winner >= 0 ? '#2f9e6a' : NAVY; drawText(String(q.total), 84, ry, { col: wc }); if (G.holes.length <= 6) drawText(q.scores.join('-'), 160, ry, { al: 'r', col: NAVY }); });
   } else {
     const q = P[0], d = F.tot[0] - F.par, an = d <= 1 ? (d <= -2 ? 'moon' : 'krump') : (d >= 6 ? 'flipoff' : 'facepalm');
     const title = d <= -3 ? 'LEGEND!' : d <= -1 ? 'UNDER PAR!' : d === 0 ? 'PAR ROUND!' : d <= 3 ? 'NOT BAD!' : 'OOF!';
@@ -557,6 +571,12 @@ function drawPause() {
 // ---------- first-shot hint ----------
 function drawHint() {
   if (!(G.state === 'aim' && G.showHint && !G.drag)) return;
+  if (G.scout) {
+    panel(20, 238, 140, 22, CREAM);
+    drawText('PINCH ZOOM  DRAG LOOK', 90, 243, { al: 'c', col: NAVY });
+    drawText('PRESS HIT WHEN READY', 90, 252, { al: 'c', col: '#8a6bb0', a: 0.6 + 0.4 * Math.sin(G.t * 6) });
+    return;
+  }
   const p = cur(), [bx, by] = proj(p.ball.x, p.ball.y, 0.2), t = G.t % 1.6;
   const k = ease(clamp(t / 1.1, 0, 1));
   // little demo finger path pulling back
@@ -581,10 +601,12 @@ function render(dt) {
     case 'boot': ctx.fillStyle = SKY; ctx.fillRect(0, 0, W, H); drawText('LOADING...', 90, 150, { al: 'c', sc: 2, col: '#fff', ol: NAVY }); break;
     case 'title': case 'mode': drawTitle(dt); break;
     case 'select': drawSelect(dt); break;
+    case 'toons': drawToons(dt); break;
     case 'world': drawWorld(dt); break;
     case 'card': drawCard(dt); drawFX('s'); break;
     case 'final': drawFinal(dt); drawFX('s'); break;
     case 'gift': drawGift(dt); break;
+    case 'trap': drawTrapSetup(dt); break;
     default:
       drawPlayScene(dt);
       if (G.state !== 'banner') { drawHud(); drawHint(); }
@@ -609,7 +631,7 @@ function drawCancelZone() {
   ctx.strokeStyle = NAVY; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5); ctx.moveTo(x + 5, y - 5); ctx.lineTo(x - 5, y + 5); ctx.stroke();
   ctx.strokeStyle = over ? '#fff' : CREAM; ctx.lineWidth = 2; ctx.stroke();
   ctx.restore();
-  drawText(over ? 'RELEASE TO CANCEL' : (G.players.length === 2 ? `P${cur().id + 1} SHOT  DRAG HERE TO CANCEL` : 'DRAG HERE TO CANCEL'), x, y + r + 5, { al: 'c', col: over ? '#fff' : CREAM, ol: NAVY, a: over ? 1 : 0.7 + 0.3 * pulse });
+  drawText(over ? 'RELEASE TO CANCEL' : (G.players.length > 1 ? `${cur().name} SHOT  DRAG HERE TO CANCEL` : 'DRAG HERE TO CANCEL'), x, y + r + 5, { al: 'c', col: over ? '#fff' : CREAM, ol: NAVY, a: over ? 1 : 0.7 + 0.3 * pulse });
 }
 
 // ---------- mulligan prompt ----------
@@ -621,7 +643,7 @@ function drawMully() {
   panel(14, 118, 152, 74, CREAM);
   ctx.fillStyle = '#ffd0a0'; ctx.fillRect(15, 119, 150, 13);
   drawText('MULLIGAN!', 90, 122, { al: 'c', col: NAVY });
-  drawText(`P${p.id + 1}  USE YOUR FREE REDO?`, 90, 137, { al: 'c', col: NAVY });
+  drawText(`${p.name}  USE YOUR FREE REDO?`, 90, 137, { al: 'c', col: NAVY });
   drawText('SHOT AND STROKE UNDONE', 90, 147, { al: 'c', col: '#8a6bb0' });
   button('mullyredo', 22, 160, 66, 24, 'REDO IT', mullyRedo, { fill: '#9fe8b0' });
   button('mullykeep', 92, 160, 66, 24, 'KEEP IT', mullyKeep, { fill: '#ffe278' });
@@ -629,11 +651,11 @@ function drawMully() {
 
 // 2-player marker over the active golfer (3D mode)
 function drawMarkers3D(h) {
-  if (!(G.players.length === 2 && G.state === 'aim')) return;
+  if (!(G.players.length > 1 && G.state === 'aim')) return;
   const p = cur(), A = SC.play && SC.play.actors, gg = A && A.golfers[p.id]; if (!gg) return;
   const [sx, sy] = proj(gg.x, gg.y, visH(h, gg.x, gg.y) + 2.55), by = sy + Math.sin(G.t * 6) * 2;
   ctx.fillStyle = NAVY; ctx.fillRect(Math.round(sx) - 5, Math.round(by) - 1, 11, 7);
   ctx.fillStyle = p.col; ctx.fillRect(Math.round(sx) - 4, Math.round(by), 9, 5);
   ctx.fillStyle = NAVY; ctx.fillRect(Math.round(sx) - 1, Math.round(by) + 6, 3, 3); ctx.fillRect(Math.round(sx), Math.round(by) + 9, 1, 1);
-  drawText('P' + (p.id + 1), sx + 1, by - 1, { al: 'c', col: NAVY });
+  drawText(pnm(p.id), sx + 1, by - 1, { al: 'c', col: NAVY });
 }

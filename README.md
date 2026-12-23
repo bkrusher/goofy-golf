@@ -1,9 +1,12 @@
 # Goofy Golf
 
-A cute, goofy, phone-sized 16-bit 3D-pixel-art mini golf game. 10 themed worlds of 9 holes each (3 par 3s, 3 par 4s, 3 par 5s), plus a 3-hole classic course. 1 or 2 players (pass and play).
+A cute, goofy, phone-sized 16-bit 3D-pixel-art mini golf game. 10 themed worlds of 9 holes each (3 par 3s, 3 par 4s, 3 par 5s), plus a 3-hole classic course. 1, 2 or 3 players (pass and play). Every player tees off from the same spot.
 
 ## Play it
 Open `game/dist/goofy_golf.html` in a browser (phone-size window looks best). It is a single self-contained file.
+
+## How a shot works
+Each turn starts in scout mode: drag to look around, pinch to zoom. Press HIT when ready, then pull back and let go to start the timing dial. SCOUT in the same spot takes you back to looking around. While you pull back, the camera zooms out as needed so the landing ring stays clear of the top bar.
 
 ## Rebuild after editing code
 ```
@@ -21,7 +24,8 @@ This glues `game/src/*.js` and the art in `out*/` into `game/dist/goofy_golf.htm
 | `game/src/dial.js` | the two-tap power and direction timing dial |
 | `game/src/gift.js` | the 19 gift cards after each hole (2 players) |
 | `game/src/map.js` | the tap-to-plan strategy map |
-| `game/src/sound.js`, `fx.js` | sounds and effects |
+| `game/src/music.js` | one themed tune per world plus the menu: notes, instruments and drums (`TUNES`) |
+| `game/src/sound.js`, `fx.js` | sound effects (`FXS`), music playback, and visual effects |
 | `game/template.html` | the page shell |
 | `v2/worlds.py` | every hole's layout and obstacles (add a new hole here) |
 | `v2/terrain.py` | turns a layout into a big organic course: hills, hazards, sloped greens |
@@ -47,6 +51,7 @@ and four chibi golfers with smooth procedural animation. The game logic (physics
 | `game/src/g3_actors.js` | in-game actors: golfer stance & swing, ball (with see-through ghost and shadow), every obstacle type in 3D |
 | `game/src/g3_scene.js` | per-hole scene setup and per-frame update |
 | `game/src/ui3.js` | menus in the new style (3D title island, golfers on pedestals, world cards with live 3D thumbnails), rounded panels/buttons, vector effects |
+| `game/src/g3_pixel.js` | the 3D pixel look: redraws the finished scene on a 360x640 pixel grid with outlines, contact shading, stepped light and a limited palette; adds leaf clusters, grass blades, jiggle springs and the REACTIONS screen (title button). Drops extras by itself on slow phones, and falls back to the classic renderer (`PX.off`) where the pixel pass can't run |
 | `tools/export_decor.py` | exports each hole's decor positions to `out4/courses/decor.json` (visual only; layouts are verified unchanged) |
 
-The UI canvas (`#c`) sits on top of the WebGL canvas (`#g3`) and is drawn at full device resolution in 180x320 logical units.
+The UI canvas (`#c`) uses 180x320 logical units, is drawn at 360x640 and goes through the same pixel pass as the scene. It stays on top of the WebGL canvas (`#g3`), invisible, to take touches. In the classic fallback it is shown directly at full device resolution.
