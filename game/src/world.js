@@ -595,7 +595,7 @@ function shapePw(p, clubIdx) { const s = shapeOf(p, clubIdx); return s ? 1 - SHA
 function shapeRate(s, vz) { return s ? s * SHAPE_TH / Math.max(0.4, 2 * vz / GRAV) : 0; }      // turn per second, spread over the whole flight
 function predictShot(h, p, clubIdx, power, dir) {
   const C = CLUBS[clubIdx], b0 = p.ball, v = launchVel(h, b0, clubIdx, power * shapePw(p, clubIdx), dir);
-  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, bl: C.air ? MOD.ball || BALLS.standard : BALLS.standard, skips: 0, curve: shapeRate(shapeOf(p, clubIdx), v.vz), keep: C.keep * (C.air && MOD.ball ? MOD.ball.keep : 1), gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
+  const b = { x: b0.x, y: b0.y, z: C.air ? 0.01 : 0, vx: v.vx, vy: v.vy, vz: v.vz, state: C.air ? 'air' : 'roll', club: C.id, bounces: 0, wallHits: 0, bl: C.air ? MOD.ball || BALLS.standard : BALLS.standard, skips: 0, curve: shapeRate(shapeOf(p, clubIdx), v.vz), keep: (C.keep || 0.5) * (C.air && MOD.ball ? MOD.ball.keep : 1), gk: C.gk || 1, grace: [], rot: 0, sx: b0.x, sy: b0.y, lip: false };
   const path = [], dt = 0.01; let land = null, tAir = 0, tLand = 0;
   PRED = true;
   try {
