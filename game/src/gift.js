@@ -243,7 +243,7 @@ function drawGift(dt) {
       ctx.save(); ctx.translate(x + w / 2, 0); ctx.scale(Math.max(0.02, sx), 1); ctx.translate(-(x + w / 2), 0);
       if (front) drawGiftFront(x, y, w, h, g.result[i].gid, i); else drawCardBack(x, y, w, h, false, 0, pnm(i));
       ctx.restore();
-      if (u > 0.5 && u < 0.56) Snd.tick();
+      if (u > 0.5 && u < 0.56) Snd.flip();
     }
     if (t > 1.25) {
       let y = two ? 156 : 134; const rh = two ? 44 : 36, rs = two ? 50 : 41, l1 = two ? 16 : 13, l2 = two ? 28 : 23;

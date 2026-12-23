@@ -54,7 +54,7 @@ function dialTap() {
       const p0 = cur(), dl = { errDeg: (Math.random() - 0.5) * 16, maxErr: D.maxMiss, pure: false, topped: true };
       Snd.tick(); G.dial = null; G.aimPred = null; startSwing(p0, 0.3, D.dir, dl); return;
     }
-    D.phase = 1; D.t = -0.25; Snd.tick();
+    D.phase = 1; D.t = -0.25; Snd.lock(D.pwOk);
     D.msg = D.pwOk ? 'POWER ON!' : (u < D.tf ? 'A BIT SOFT' : 'A BIT HARD'); D.msgT = 0.9;
     G.aimPred = null; return;
   }
@@ -62,7 +62,7 @@ function dialTap() {
   const errDeg = straight ? 0 : -Math.sign(u) * ((ax - D.zd) / (1 - D.zd)) * D.maxMiss;     // needle left = hook (+), right = slice (-)
   const p = cur(), power = D.pwr, dir = D.dir;
   const dl = { errDeg, maxErr: D.maxMiss, pure: straight && D.pwOk };
-  Snd.tick(); G.dial = null; G.aimPred = null;
+  Snd.lock(straight); G.dial = null; G.aimPred = null;
   startSwing(p, power, dir, dl);
 }
 

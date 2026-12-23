@@ -9,7 +9,7 @@ A = {}
 allc = [(c, None) for c in c53["courses"]]
 A["hud"] = b64(f"{R}/out/sprites/sprites_sheet.png")
 DATA = dict(courses=[c for c, _ in allc], worlds=c53["worlds"], decor=json.load(open(f"{O4}/courses/decor.json")), fx={"frames": {}}, hud=json.load(open(f"{R}/out/sprites/atlas.json")))
-code = "\n".join(open(f"{R}/game/src/{f}.js").read() for f in ("core", "sound", "world", "fx", "flow", "screens", "map", "dial", "gift", "g3_core", "g3_course", "g3_char", "g3_actors", "g3_scene", "ui3", "g3_pixel", "main"))
+code = "\n".join(open(f"{R}/game/src/{f}.js").read() for f in ("core", "music", "sound", "world", "fx", "flow", "screens", "map", "dial", "gift", "g3_core", "g3_course", "g3_char", "g3_actors", "g3_scene", "ui3", "g3_pixel", "main"))
 t = open(f"{R}/game/template.html").read()
 html = t.replace("/*ASSETS*/", json.dumps(A)).replace("/*DATA*/", json.dumps(DATA)).replace("/*CODE*/", code)
 html = html.replace("<script>/*THREE*/</script>", "<script>" + open(f"{R}/game/vendor/three.min.js").read() + "</script>", 1)

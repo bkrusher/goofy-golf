@@ -24,7 +24,8 @@ This glues `game/src/*.js` and the art in `out*/` into `game/dist/goofy_golf.htm
 | `game/src/dial.js` | the two-tap power and direction timing dial |
 | `game/src/gift.js` | the 19 gift cards after each hole (2 players) |
 | `game/src/map.js` | the tap-to-plan strategy map |
-| `game/src/sound.js`, `fx.js` | sounds and effects |
+| `game/src/music.js` | one themed tune per world plus the menu: notes, instruments and drums (`TUNES`) |
+| `game/src/sound.js`, `fx.js` | sound effects (`FXS`), music playback, and visual effects |
 | `game/template.html` | the page shell |
 | `v2/worlds.py` | every hole's layout and obstacles (add a new hole here) |
 | `v2/terrain.py` | turns a layout into a big organic course: hills, hazards, sloped greens |

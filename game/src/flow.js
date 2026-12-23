@@ -78,7 +78,7 @@ function startHole(idx) {
     p.club = 0;
   });
   G.cur = G.honor; G.emote = null; G.drag = null; G.banner = null;
-  setState('intro'); Snd.ambience(h.weather, h.mph); Snd.music('play'); Snd.whoosh();
+  setState('intro'); Snd.ambience(h.weather, h.mph); Snd.music(holeWorldId(h)); Snd.whoosh();
 }
 function golferSpot(h, b, preferFlip, slot) {
   const dx = slot === 2 ? 1.9 : 0.95;
@@ -209,19 +209,19 @@ function evt(name, d) {
   const recentPop = G.t - G.lastPopT < 0.7;
   switch (name) {
     case 'wall': Snd.wall(); if (d.speed > 2.5) puff(d.x, d.y); break;
-    case 'bounce': Snd.land(d.soft); if (!d.soft) puff(d.x, d.y); break;
+    case 'bounce': Snd.land(d.soft, holeWorldId(h)); if (!d.soft) puff(d.x, d.y); break;
     case 'landing': {
       const dist = Math.hypot(b.startX - d.x, b.startY - d.y);
       if (G.landed) break; G.landed = true;
       if (b.lofted && d.dHole < 1.5 && d.cell !== 's') { popAt('NICE SHOT!', 'good', d.x, d.y, 0.8); emoteRequest('krump', 1); Snd.good(); burst(d.x, d.y, 0.3, 5, 'star'); }
-      else if (b.club === 'driver' && dist > 16.5) popAt('LONG DRIVE!', 'good', d.x, d.y, 0.8);
+      else if (b.club === 'driver' && dist > 16.5) { popAt('LONG DRIVE!', 'good', d.x, d.y, 0.8); Snd.good(); }
       else if (b.club === 'wedge' && d.cell !== 's') popAt('CHIP SHOT!', 'neutral', d.x, d.y, 0.8);
       break;
     }
     case 'sand': Snd.sand(); puff(d.x, d.y); puff(d.x + .2, d.y); popAt('BUNKERED!', 'bad', d.x, d.y, 0.8); emoteRequest('facepalm', 2); break;
-    case 'trap': Snd.boing(); burst(d.x, d.y, 0.5, 9, 'star', 3.4); fx({ x: d.x, y: d.y, z: 0, kind: 'ring', r0: 0.4, r1: 1.9, col: TRAPS[d.type].col, life: 0.55, lw: 2 }); popAt('GOTCHA!\nP' + (d.by + 1) + ' TRAP', 'bad', d.x, d.y, 0.9); G.shake = 2.2; break;
+    case 'trap': Snd.trap(); burst(d.x, d.y, 0.5, 9, 'star', 3.4); fx({ x: d.x, y: d.y, z: 0, kind: 'ring', r0: 0.4, r1: 1.9, col: TRAPS[d.type].col, life: 0.55, lw: 2 }); popAt('GOTCHA!\nP' + (d.by + 1) + ' TRAP', 'bad', d.x, d.y, 0.9); G.shake = 2.2; break;
     case 'trapfx': Snd.boing(); burst(d.x, d.y, 0.3, 6, 'star', 2.6); break;
-    case 'skip': splashFx(d.x, d.y); Snd.splash(); popAt('SKIP!', 'good', d.x, d.y, 0.7); break;      // disco ball skipping over water: no penalty, just a splash
+    case 'skip': splashFx(d.x, d.y); Snd.skip(); popAt('SKIP!', 'good', d.x, d.y, 0.7); break;      // disco ball skipping over water: no penalty, just a splash
     case 'splash': splashFx(d.x, d.y); Snd.splash(); popAt('SPLASH!\n+1 STROKE', 'bad', d.x, d.y, 0.9); emoteRequest('facepalm', 3); G.shake = 2; break;
     case 'ob': Snd.bad(); popAt('OUT OF\nBOUNDS! +1', 'bad', d.x, d.y, 0.9); emoteRequest('facepalm', 3); break;
     case 'spinner': Snd.ouch(); burst(d.x, d.y, 0.4, 7, 'star', 3.6); popAt('OUCH!', 'bad', d.x, d.y, 1.0); emoteRequest('flipoff', 4); G.shake = 3.2; G.hold = 0.07; break;
@@ -272,7 +272,7 @@ function mullyRedo() {
 function mullyKeep() { if (G.state !== 'mully') return; Snd.click(); nextTurn(); }
 function startEmote(p, anim, dur) {
   p.g.emote = { anim, t: 0, dur }; p.g.fxT = 0; p.g.walk = null;
-  if (anim === 'facepalm') Snd.slap(); else if (anim === 'flipoff') Snd.beep(); else if (anim === 'krump') Snd.drums(6); else if (anim === 'moon') Snd.whoopee();
+  if (anim === 'facepalm') Snd.slap(); else if (anim === 'flipoff') Snd.beep(); else if (anim === 'krump') Snd.drums(6); else if (anim === 'moon') Snd.whoopee(); else if (anim === 'cheer') Snd.cheer();
 }
 function nextTurn() {
   const rem = G.players.filter(q => !q.done);
@@ -422,7 +422,7 @@ function update(dt) {
     case 'swing': break;
     case 'flight': updateFlight(dt); break;
     case 'settle': G.wait -= dt; if (G.wait <= 0) { if (mullyOffer()) { setState('mully'); Snd.ding(); } else nextTurn(); } break;
-    case 'walk': { const p = cur(); if (!p.g.walk) beginAim(); break; }
+    case 'walk': { const p = cur(); if (p.g.walk) Snd.step(); else beginAim(); break; }
     case 'banner': if (G.banner && G.banner.t > 9) endBanner(); break;
     case 'card': G.card.t += dt; break;
   }
@@ -444,7 +444,7 @@ window.onPtrDown = (x, y, hitR) => {
   else if (G.state === 'intro' && G.stateT > 0.5) { cur().g.walk = null; beginAim(); }
   else if (G.state === 'title') { Snd.click(); Snd.music('menu'); setState('mode'); }
 };
-window.onPtrMove = (x, y) => { if (G.state === 'trap') { if (G.trapDrag) trapTap(x, y); return; } if (G.mapOpen) { if (G.mapDrag) mapTap(x, y); return; } if (G.pan) { CAM.x = G.pan.cx - (x - G.pan.sx) / CAM.z; CAM.y = G.pan.cy - (y - G.pan.sy) / CAM.z; clampCam(); } else if (G.drag) { G.drag.x = x; G.drag.y = y; } };
+window.onPtrMove = (x, y) => { if (G.state === 'trap') { if (G.trapDrag) trapTap(x, y); return; } if (G.mapOpen) { if (G.mapDrag) mapTap(x, y); return; } if (G.pan) { CAM.x = G.pan.cx - (x - G.pan.sx) / CAM.z; CAM.y = G.pan.cy - (y - G.pan.sy) / CAM.z; clampCam(); } else if (G.drag) { G.drag.x = x; G.drag.y = y; const a = aimInfo(), n = a ? Math.floor(a.power * 12) : 0; if (n !== G.drag.n) { G.drag.n = n; Snd.stretch(n / 12); } } };
 window.onPtrUp = (x, y, hitR) => {
   G.trapDrag = false;
   if (G.pan) { G.pan = null; return; }

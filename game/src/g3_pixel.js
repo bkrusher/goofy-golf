@@ -284,15 +284,16 @@ UI.jig = {}; let _pp = null;
 // ---------- reaction viewer ----------
 const MOVES = [['idle', 'IDLE'], ['walk', 'WALK'], ['swing', 'SWING'], ['cheer', 'CHEER'], ['krump', 'DANCE'], ['moon', 'MOON'], ['flipoff', 'FLIP OFF'], ['facepalm', 'FACEPALM']];
 G.toon = { ch: 'mochi', mv: 'krump', yaw: 0.3, t0: 0 };
+const toonSound = m => ({ walk: Snd.step, facepalm: Snd.slap, flipoff: Snd.beep, krump: Snd.drums, moon: Snd.whoopee, cheer: Snd.cheer, swing: Snd.swoosh }[m] || Snd.pop)();
 function drawToons(dt) {
   menuBackdrop(dt); const T = G.toon;
   bannerTitle('REACTIONS', 6, 'POKE THEM OR SPIN THEM');
   if (T.drag == null) T.yaw += (0.3 - T.yaw) * (1 - Math.exp(-dt * 2));
   const base = 186, t = G.t - T.t0;
   charDraw(T.ch, T.mv, T.mv === 'swing' ? t % 1.7 : G.t, 90, base, 122, { ped: true, yaw: T.yaw });
-  UI.rects.push({ id: 'toonpoke', x: 30, y: 40, w: 120, h: 172, fn: () => { const c = portraitChar(T.ch); if (!T.moved) c.poke(ptr.x < 90 ? 1 : -1, 1.5); } });
+  UI.rects.push({ id: 'toonpoke', x: 30, y: 40, w: 120, h: 172, fn: () => { const c = portraitChar(T.ch); if (!T.moved) { c.poke(ptr.x < 90 ? 1 : -1, 1.5); Snd.squish(); } } });
   CHAR_IDS.forEach((c, i) => button('t_' + c, 6 + i * 43, 214, 39, 16, CHARS[c].name, () => { T.ch = c; portraitChar(c).poke(0, 1.2); }, { fill: T.ch === c ? CHARS[c].col : '#f0e8d8' }));
-  MOVES.forEach(([m, l], i) => button('m_' + m, 6 + (i % 3) * 57.5, 235 + Math.floor(i / 3) * 20, 53, 16, l, () => { T.mv = m; T.t0 = G.t; }, { fill: T.mv === m ? YEL : '#f0e8d8' }));
+  MOVES.forEach(([m, l], i) => button('m_' + m, 6 + (i % 3) * 57.5, 235 + Math.floor(i / 3) * 20, 53, 16, l, () => { T.mv = m; T.t0 = G.t; toonSound(m); }, { fill: T.mv === m ? YEL : '#f0e8d8' }));
   button('tback', 121, 275, 53, 16, 'BACK', () => setState('title'), { fill: MINT });
 }
 {
