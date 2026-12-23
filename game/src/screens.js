@@ -601,6 +601,7 @@ function render(dt) {
     case 'boot': ctx.fillStyle = SKY; ctx.fillRect(0, 0, W, H); drawText('LOADING...', 90, 150, { al: 'c', sc: 2, col: '#fff', ol: NAVY }); break;
     case 'title': case 'mode': drawTitle(dt); break;
     case 'select': drawSelect(dt); break;
+    case 'toons': drawToons(dt); break;
     case 'world': drawWorld(dt); break;
     case 'card': drawCard(dt); drawFX('s'); break;
     case 'final': drawFinal(dt); drawFX('s'); break;

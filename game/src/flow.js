@@ -406,10 +406,10 @@ function update(dt) {
   updateFX(dt);
   if (G.toast) { G.toast.t += dt; if (G.toast.t > 1.6) G.toast = null; }
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 14);
-  if (G.paused || !G.hole) { if (G.state === 'title' || G.state === 'mode' || G.state === 'select' || G.state === 'world' || G.state === 'final') {} else return; }
+  if (G.paused || !G.hole) { if (G.state === 'title' || G.state === 'mode' || G.state === 'select' || G.state === 'world' || G.state === 'toons' || G.state === 'final') {} else return; }
   if (G.hold > 0) { G.hold -= dt; return; }
   const h = G.hole;
-  if (h && !['title', 'mode', 'select', 'world', 'final'].includes(G.state)) {
+  if (h && !['title', 'mode', 'select', 'toons', 'world', 'final'].includes(G.state)) {
     if (G.state !== 'flight') simulate(h, null, dt);
     if (h.holeFlash > 0) h.holeFlash -= dt * 1.6;
     updateGolfers(dt);

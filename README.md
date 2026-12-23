@@ -50,6 +50,7 @@ and four chibi golfers with smooth procedural animation. The game logic (physics
 | `game/src/g3_actors.js` | in-game actors: golfer stance & swing, ball (with see-through ghost and shadow), every obstacle type in 3D |
 | `game/src/g3_scene.js` | per-hole scene setup and per-frame update |
 | `game/src/ui3.js` | menus in the new style (3D title island, golfers on pedestals, world cards with live 3D thumbnails), rounded panels/buttons, vector effects |
+| `game/src/g3_pixel.js` | the 3D pixel look: redraws the finished scene on a 360x640 pixel grid with outlines, contact shading, stepped light and a limited palette; adds leaf clusters, grass blades, jiggle springs and the REACTIONS screen (title button). Drops extras by itself on slow phones, and falls back to the classic renderer (`PX.off`) where the pixel pass can't run |
 | `tools/export_decor.py` | exports each hole's decor positions to `out4/courses/decor.json` (visual only; layouts are verified unchanged) |
 
-The UI canvas (`#c`) sits on top of the WebGL canvas (`#g3`) and is drawn at full device resolution in 180x320 logical units.
+The UI canvas (`#c`) uses 180x320 logical units, is drawn at 360x640 and goes through the same pixel pass as the scene. It stays on top of the WebGL canvas (`#g3`), invisible, to take touches. In the classic fallback it is shown directly at full device resolution.
